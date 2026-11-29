@@ -26,8 +26,8 @@
 .community-photo-previous { left:10px; }
 .community-photo-next { right:10px; }
 .community-photo-arrow:disabled { visibility:hidden; }
-.community-photo-dots { display:flex; align-items:center; justify-content:center; gap:0; padding:4px 0; }
-.community-photo-dots button { display:grid; place-items:center; width:26px; height:36px; min-height:0; padding:0; border:0; background:transparent; cursor:pointer; }
+.community-photo-dots { display:flex; align-items:center; justify-content:center; gap:0; padding:0; }
+.community-photo-dots button { display:grid; place-items:center; width:16px; height:24px; min-height:0; padding:0; border:0; background:transparent; cursor:pointer; }
 .community-photo-dots button span { width:6px; height:6px; border-radius:50%; background:#c3cbd0; }
 .community-photo-dots button[aria-current="true"] span { width:7px; height:7px; background:#007f9c; }
 .community-photo-track:focus-visible, .community-photo-arrow:focus-visible, .community-photo-dots button:focus-visible { outline:2px solid #007f9c; outline-offset:-3px; }
@@ -36,4 +36,4 @@
 .doran-post .community-photos.community-photo-gallery { display:block; overflow:visible; scroll-snap-type:none; background:transparent; }
 .doran-post .community-photo-gallery .community-photo img { height:100%; }
 .community .community-photo-arrow { min-height:40px; }
-.community .community-photo-dots button { min-height:36px; }
+.community .community-photo-dots button { min-height:24px; }
