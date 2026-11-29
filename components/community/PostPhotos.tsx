@@ -47,11 +47,13 @@ function Gallery({postId,photos}:{postId:string;photos:Attachment[]}) {
         </div>)}
       </div>
       <span className="community-photo-counter" aria-hidden="true">{active+1}/{photos.length}</span>
-      <button type="button" className="community-photo-arrow community-photo-previous" aria-label="이전 사진" aria-controls={trackId} disabled={active===0} onClick={()=>select(active-1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
-      <button type="button" className="community-photo-arrow community-photo-next" aria-label="다음 사진" aria-controls={trackId} disabled={active===photos.length-1} onClick={()=>select(active+1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
     </div>
-    <div className="community-photo-dots" aria-label="사진 선택">
-      {photos.map((file,index)=><button type="button" key={file.slot} aria-label={`${index+1}번째 사진`} aria-current={index===active?"true":undefined} aria-controls={trackId} onClick={()=>select(index)}><span/></button>)}
+    <div className="community-photo-controls">
+      <button type="button" className="community-photo-arrow community-photo-previous" aria-label="이전 사진" aria-controls={trackId} disabled={active===0} onClick={()=>select(active-1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+      <div className="community-photo-dots" aria-label="사진 선택">
+        {photos.map((file,index)=><button type="button" key={file.slot} aria-label={`${index+1}번째 사진`} aria-current={index===active?"true":undefined} aria-controls={trackId} onClick={()=>select(index)}><span/></button>)}
+      </div>
+      <button type="button" className="community-photo-arrow community-photo-next" aria-label="다음 사진" aria-controls={trackId} disabled={active===photos.length-1} onClick={()=>select(active+1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
     </div>
     <span className="sr-only" role="status" aria-live="polite">{photos.length}장 중 {active+1}번째 사진</span>
   </section>;

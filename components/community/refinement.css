@@ -21,11 +21,10 @@
 .community-photo-slide .community-photo img { width:100%; height:100%; object-fit:contain; border-radius:0; }
 .community-photo-slide .helper-text { padding:24px 48px; text-align:center; }
 .community-photo-counter { position:absolute; top:12px; right:12px; padding:4px 10px; border-radius:20px; background:rgb(0 0 0 / 52%); color:#fff; font-size:12px; font-weight:600; pointer-events:none; }
-.community-photo-arrow { position:absolute; top:50%; transform:translateY(-50%); display:grid; place-items:center; width:40px; height:40px; min-height:0; padding:8px; border:0; border-radius:50%; background:rgb(255 255 255 / 90%); color:#263c42; box-shadow:0 1px 5px rgb(0 0 0 / 16%); cursor:pointer; }
-.community-photo-arrow svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
-.community-photo-previous { left:10px; }
-.community-photo-next { right:10px; }
+.community-photo-arrow { display:grid; place-items:center; width:32px; height:32px; min-height:0; flex:none; padding:6px; border:0; border-radius:6px; background:transparent; color:#263c42; cursor:pointer; }
+.community-photo-arrow svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
 .community-photo-arrow:disabled { visibility:hidden; }
+.community-photo-controls { display:flex; align-items:center; justify-content:center; gap:4px; min-height:32px; }
 .community-photo-dots { display:flex; align-items:center; justify-content:center; gap:0; padding:0; }
 .community-photo-dots button { display:grid; place-items:center; width:16px; height:24px; min-height:0; padding:0; border:0; background:transparent; cursor:pointer; }
 .community-photo-dots button span { width:6px; height:6px; border-radius:50%; background:#c3cbd0; }
@@ -35,5 +34,5 @@
 /* Feed cards previously scrolled the outer section itself. Keep controls below the track. */
 .doran-post .community-photos.community-photo-gallery { display:block; overflow:visible; scroll-snap-type:none; background:transparent; }
 .doran-post .community-photo-gallery .community-photo img { height:100%; }
-.community .community-photo-arrow { min-height:40px; }
+.community .community-photo-arrow { min-height:32px; }
 .community .community-photo-dots button { min-height:24px; }
