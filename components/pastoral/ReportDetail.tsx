@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { AdminReportReading } from "./AdminReportReading";
 import { ReportEditor } from "./ReportEditor";
 import { CHUNK_LIMIT, photoName, type Attachment } from "../../src/features/pastoral/policy";
 import { api, jsonBody, localDateTime, message, methodLabel, type ReportView } from "./client";
@@ -69,6 +70,31 @@ export function ReportDetail({ id, onClose, onChanged, admin = false }: { id: st
     catch(e){setError(message(e));}finally{setBusy(false);}
   }
   if(editing&&report)return <ReportEditor report={report} admin={admin} onCancel={()=>setEditing(false)} onSaved={()=>{setEditing(false);setReport(null);setError("");setReviewError("");setReload(n=>n+1);changed();}}/>;
+  if(admin)return <article className="pastoral-detail pastoral-admin-detail" aria-label="제출 목양지 상세">
+    <header className="pastoral-reading-header"><h2>샘목양지</h2>{report&&<details className="pastoral-report-more"><summary aria-label="목양지 더보기">⋯</summary><div>
+      {report.submittedAt&&<><button type="button" disabled={busy} onClick={()=>setEditing(true)}>목양지 수정</button><button className="danger-button" type="button" disabled={busy} onClick={()=>void remove()}>목양지 삭제</button></>}
+      {report.form&&<a href={`/api/pastoral/reports/${id}/txt`} download>입력 내용 TXT 내려받기</a>}
+    </div></details>}</header>
+    {error&&<p className="error-text" role="alert">{error}</p>}
+    {!report&&!error&&<p role="status">목양지를 불러오는 중입니다.</p>}
+    {report&&<>
+      <section className="pastoral-reading-summary">
+        <div className="pastoral-reading-summary-top"><span className="pastoral-reading-kind">{report.form?.entryKind==="meeting"?"샘모임 기록":report.form?.entryKind==="member"?"샘원 나눔·소식":methodLabel(report.method)+" 목양지"}</span>
+          <span className={report.isReviewed?"pastoral-reading-reviewed":"pastoral-reading-pending"} role="status">{report.isReviewed?"관리자 확인 완료":reviewError?"관리자 미확인":"확인 상태 저장 중…"}</span></div>
+        <h3>{report.samName.endsWith("샘")?report.samName:report.samName+"샘"} <small>샘리더 {report.leaderName}</small></h3>
+        <p>제출 {report.submittedAt?localDateTime(report.submittedAt):"작성 중"}</p>
+        {report.submittedBy!==report.leaderName&&<p>제출자 {report.submittedBy}</p>}
+        {!report.form?.entryKind&&<p>기록일 {report.writtenDate} · {report.periodLabel}</p>}
+      </section>
+      {reviewError&&<div className="error-text" role="alert">확인 상태를 저장하지 못했습니다. {reviewError} <button type="button" onClick={()=>{setReviewError("");setReviewRetry(n=>n+1);}}>확인 다시 저장</button></div>}
+      {report.form&&<AdminReportReading form={report.form}/>}
+      {report.files.length>0&&<section className="pastoral-reading-attachments" aria-label="기존 첨부 자료"><h3>첨부 자료</h3>{report.files.map((file,slot)=><div key={slot}>
+        {photoName(file.name)&&<Photo key={`${id}:${report.version}:${slot}`} id={id} slot={slot} name={file.name}/>}
+        <DownloadFile reportId={id} file={file} slot={slot}/>
+      </div>)}</section>}
+    </>}
+    <footer className="pastoral-reading-footer"><button type="button" className="primary-button" disabled={busy} onClick={onClose}>목록으로</button></footer>
+  </article>;
   const f = report?.form;
   return <article className="pastoral-detail card" aria-label="제출 목양지 상세"><div className="pastoral-toolbar"><h2>샘목양지</h2><button type="button" disabled={busy} onClick={onClose}>목록으로</button></div>{error && <p className="error-text" role="alert">{error}</p>}{!report && !error && <p role="status">목양지를 불러오는 중입니다.</p>}{report && <>
     {(admin||report.isOwner)&&report.submittedAt&&<div className="pastoral-toolbar"><button type="button" disabled={busy} onClick={()=>setEditing(true)}>목양지 수정</button><button className="danger-button" type="button" disabled={busy} onClick={()=>void remove()}>목양지 삭제</button></div>}

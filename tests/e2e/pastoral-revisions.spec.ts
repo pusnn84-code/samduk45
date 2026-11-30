@@ -6,6 +6,8 @@ import { e2eAccounts } from "../fixtures/e2e-data";
 import { seoulToday } from "../../src/features/pastoral/policy";
 import { login, expectNoOverflow } from "./helpers";
 
+test.use({serviceWorkers:"block"});
+
 test("administrator can revise a historical photo without member-creation privileges, retry upload and preserve legacy conversion", async ({ page }, info) => {
   test.skip(process.env.E2E_DATABASE_READY !== "1", "Disposable CI database only");
   const url = new URL(process.env.DATABASE_URL ?? "");
@@ -32,6 +34,7 @@ test("administrator can revise a historical photo without member-creation privil
     expect((await page.request.post("/api/pastoral/submit", { data: { id: randomUUID(), form: {} } })).status()).toBe(403);
     await page.goto(`/admin/pastoral-reports?id=${id}`);
     await expect(page.locator(".pastoral-detail")).toContainText("관리자 확인 완료");
+    await page.locator(".pastoral-report-more>summary").click();
     await page.getByRole("button", { name: "목양지 수정", exact: true }).click();
     await page.getByLabel("원본사진.png 유지", { exact: true }).uncheck();
     await page.getByLabel("새 첨부파일 추가", { exact: true }).setInputFiles({ name: "교체사진.png", mimeType: "image/png", buffer: second });
@@ -46,6 +49,7 @@ test("administrator can revise a historical photo without member-creation privil
     await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth > 0)).toBe(true);
     expect(await (await page.request.get(`/api/pastoral/reports/${id}/files/0/chunks/0`)).body()).toEqual(second);
 
+    await page.locator(".pastoral-report-more>summary").click();
     await page.getByRole("button", { name: "목양지 수정", exact: true }).click();
     await page.getByRole("radio", { name: "직접 입력", exact: true }).check();
     await page.getByLabel("이번 기간 샘모임 없음", { exact: true }).check();

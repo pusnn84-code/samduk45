@@ -55,10 +55,13 @@ function Overview({requestId,onView}:{requestId:string;onView:(id:string)=>void}
 export function PastoralAdmin({initialId="",initialUnreviewed=false,canSubmit=false}:{initialId?:string;initialUnreviewed?:boolean;canSubmit?:boolean}){
   const [requests,setRequests]=useState<ReportRequest[]>([]);const [requestId,setRequestId]=useState("");const [viewId,setViewId]=useState(initialId);const [refresh,setRefresh]=useState(0);
   const saved=useCallback((next:ReportRequest[])=>{setRequests(next);setRequestId(current=>next.some(r=>r.id===current)?current:next.find(r=>requestState(r,false)==="pending")?.id??next[0]?.id??"");setRefresh(n=>n+1);},[]);
+  useEffect(()=>{if(viewId)window.scrollTo({top:0,behavior:"instant"});},[viewId]);
   if(viewId)return <div className="pastoral"><ReportDetail key={viewId} id={viewId} admin onChanged={()=>{setRefresh(n=>n+1);window.dispatchEvent(new Event("pastoral:changed"));}} onClose={()=>{setViewId("");setRefresh(n=>n+1);}}/></div>;
-  return <div className="pastoral"><header className="pastoral-toolbar"><div><h1>목양지 관리</h1><p>월별 요청과 샘별 제출 현황을 확인합니다. 마을장·샘리더 등록은 <Link href="/admin/users">사용자 관리 → 샘 리더 관리</Link>에서 합니다.</p></div>{canSubmit && <Link href="/pastoral-reports">제출 화면으로</Link>}</header>
+  return <div className="pastoral"><header className="pastoral-toolbar"><div><h1>목양지 관리</h1><p>제출된 목양지를 앱에서 바로 확인합니다.</p></div>{canSubmit && <Link href="/pastoral-reports">제출 화면으로</Link>}</header>
+    <details className="pastoral-admin-settings"><summary>월별 제출 요청 설정</summary><div className="pastoral-admin-settings-links"><Link href="/admin/pastoral-reports/preview">샘리더 작성 화면 미리보기</Link><Link href="/admin/users">샘 리더 관리</Link></div>
     <SchedulePanel onSaved={saved}/>
     <section className="card"><div className="pastoral-toolbar"><h2>샘별 제출 현황</h2><button type="button" onClick={()=>setRefresh(n=>n+1)}>현황 새로고침</button></div>{requests.length?<><label>확인할 월<select value={requestId} onChange={e=>setRequestId(e.target.value)}>{requests.map(r=><option key={r.id} value={r.id}>{periodLabel(r)}{!r.enabled?" · 요청 해제":""}</option>)}</select></label>{requestId&&<Overview key={`${requestId}:${refresh}`} requestId={requestId} onView={setViewId}/>}</>:<p>월별 제출 요청을 저장하면 현황이 표시됩니다.</p>}</section>
+    </details>
     <ReportHistory admin initialUnreviewed={initialUnreviewed} refresh={refresh} onView={setViewId}/>
   </div>;
 }
