@@ -54,6 +54,8 @@ test("fixed photo frames preserve layout and open a full-screen viewer without z
     await dot(1).click();await fits();
     await page.screenshot({path:info.outputPath("fixed-frame-landscape.png"),fullPage:true});
     await dot(2).click();await fits();await page.screenshot({path:info.outputPath("fixed-frame-portrait.png"),fullPage:true});
+    console.log("PHOTO_VIEWER_BEFORE_OPEN",await gallery.evaluate(el=>({buttons:Array.from(el.querySelectorAll("button")).map(b=>({label:b.getAttribute("aria-label"),current:b.getAttribute("aria-current")})),slides:Array.from(el.querySelectorAll(".community-photo-slide")).map(s=>({hidden:s.getAttribute("aria-hidden"),inert:s.hasAttribute("inert")}))})));
+    await expect(dot(2)).toHaveAttribute("aria-current","true");
     const opener=gallery.getByRole("button",{name:"sizing-1.png 크게 보기",exact:true});
     await opener.click();
     const viewer=page.getByRole("dialog",{name:"사진 크게 보기"});
