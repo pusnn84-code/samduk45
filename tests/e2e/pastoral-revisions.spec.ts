@@ -33,23 +33,23 @@ test("administrator can revise a historical photo without member-creation privil
     expect((await page.request.get("/api/pastoral/compose")).status()).toBe(403);
     expect((await page.request.post("/api/pastoral/submit", { data: { id: randomUUID(), form: {} } })).status()).toBe(403);
     await page.goto(`/admin/pastoral-reports?id=${id}`);
-    await expect(page.locator(".pastoral-detail")).toContainText("관리자 확인 완료");
-    await page.locator(".pastoral-report-more>summary").click();
+    await expect(page.locator(".pastoral-detail:visible")).toContainText("관리자 확인 완료");
+    await page.locator(".pastoral-report-more>summary:visible").click();
     await page.getByRole("button", { name: "목양지 수정", exact: true }).click();
     await page.getByLabel("원본사진.png 유지", { exact: true }).uncheck();
     await page.getByLabel("새 첨부파일 추가", { exact: true }).setInputFiles({ name: "교체사진.png", mimeType: "image/png", buffer: second });
     await page.route("**/api/admin/pastoral/reports/*/edits/*/files/*/chunks/*", route => route.abort("failed"));
     await page.getByRole("button", { name: "수정 저장", exact: true }).click();
-    await expect(page.locator(".pastoral-entry").getByRole("alert")).toBeVisible();
+    await expect(page.locator(".pastoral-entry:visible").getByRole("alert")).toBeVisible();
     expect(await (await page.request.get(`/api/pastoral/reports/${id}/files/0/chunks/0`)).body()).toEqual(first);
     await page.unroute("**/api/admin/pastoral/reports/*/edits/*/files/*/chunks/*");
     await page.getByRole("button", { name: "같은 수정으로 다시 시도", exact: true }).click();
-    await expect(page.locator(".pastoral-detail").getByRole("button", { name: "교체사진.png 내려받기", exact: true })).toBeVisible();
+    await expect(page.locator(".pastoral-detail:visible").getByRole("button", { name: "교체사진.png 내려받기", exact: true })).toBeVisible();
     const image = page.getByRole("img", { name: "목양지 사진 1", exact: true });
     await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth > 0)).toBe(true);
     expect(await (await page.request.get(`/api/pastoral/reports/${id}/files/0/chunks/0`)).body()).toEqual(second);
 
-    await page.locator(".pastoral-report-more>summary").click();
+    await page.locator(".pastoral-report-more>summary:visible").click();
     await page.getByRole("button", { name: "목양지 수정", exact: true }).click();
     await page.getByRole("radio", { name: "직접 입력", exact: true }).check();
     await page.getByLabel("이번 기간 샘모임 없음", { exact: true }).check();
@@ -61,7 +61,7 @@ test("administrator can revise a historical photo without member-creation privil
     await page.setViewportSize({ width: 360, height: 900 }); await expectNoOverflow(page);
     await page.screenshot({ path: info.outputPath("pastoral-legacy-revision-editor-360.png"), fullPage: true });
     await page.getByRole("button", { name: "수정 저장", exact: true }).click();
-    await expect(page.locator(".pastoral-detail")).toContainText("과거 목양지 변환 확인");
+    await expect(page.locator(".pastoral-detail:visible")).toContainText("과거 목양지 변환 확인");
     const converted = (await (await page.request.get(`/api/pastoral/reports/${id}`)).json()).report;
     expect(converted.method).toBe("form"); expect(converted.files).toEqual([]); expect(converted.version).toBe(2);
     expect(converted.authorId).toBe(e2eAccounts.admin.userId);
