@@ -1,0 +1,56 @@
+import { randomUUID,createHash } from "node:crypto";
+import sharp from "sharp";
+import { expect,test } from "@playwright/test";
+import { login,expectNoOverflow } from "./helpers";
+test.use({serviceWorkers:"block"});
+test("mixed photo sizes fit naturally without crop, and keep navigation after resize and reload",async({page},info)=>{
+  test.skip(process.env.E2E_DATABASE_READY!=="1","Disposable CI database required");
+  test.setTimeout(120000);
+  await page.setViewportSize({width:360,height:800});await login(page);
+  const images=await Promise.all([[640,360],[480,640],[500,500],[1024,256],[300,1600]].map(async([width,height],index)=>{
+    const bytes=await sharp({create:{width,height,channels:3,background:["#b5d9e3","#d4c8b8","#b8cec0","#d9c7d2","#c3ccdf"][index]}}).png().toBuffer();
+    return {bytes,name:`sizing-${index}.png`,size:bytes.length,sha256:createHash("sha256").update(bytes).digest("hex")};
+  }));
+  const folders=(await(await page.request.get("/api/community/folders")).json()).folders;
+  const id=randomUUID(),base="/api/community/posts/"+id;
+  try{
+    expect((await page.request.post("/api/community/posts",{data:{id,folderId:folders.find((f:{textOnly?:boolean})=>!f.textOnly).id,title:"가상 사진 비율",body:"서로 다른 크기의 사진 보기",files:images.map(({name,size,sha256})=>({name,size,sha256}))}})).status()).toBe(201);
+    for(const [slot,image] of images.entries())expect((await page.request.put(`${base}/files/${slot}/chunks/0`,{data:image.bytes,headers:{"content-type":"application/octet-stream"}})).ok()).toBe(true);
+    expect((await page.request.post(base+"/publish")).ok()).toBe(true);
+    await page.goto("/community?post="+id);
+    const gallery=page.locator(".community-photo-gallery:visible");
+    await expect(gallery).toHaveCount(1);
+    const dot=(n:number)=>gallery.getByRole("button",{name:`${n}번째 사진`,exact:true});
+    async function fits(){
+      await expect.poll(async()=>gallery.evaluate(el=>{
+        const track=el.querySelector(".community-photo-track")!;
+        const image=el.querySelector('.community-photo-slide[aria-hidden="false"] img') as HTMLImageElement;
+        if(!image?.complete||!image.naturalWidth||!image.naturalHeight)return 999;
+        const bounds=track.getBoundingClientRect();
+        const expected=Math.min(bounds.width*image.naturalHeight/image.naturalWidth,innerHeight*.78,900);
+        return Math.abs(bounds.height-expected);
+      })).toBeLessThan(2);
+      expect(await gallery.locator('.community-photo-slide[aria-hidden="false"] img').evaluate(el=>getComputedStyle(el).objectFit)).toBe("contain");
+      expect(await gallery.evaluate(el=>el.querySelector(".community-photo-controls")!.getBoundingClientRect().top>=el.querySelector(".community-photo-window")!.getBoundingClientRect().bottom-1)).toBe(true);
+      await expectNoOverflow(page);
+    }
+    for(let i=0;i<images.length;i++){await dot(i+1).click();await fits();await expect(dot(i+1)).toHaveAttribute("aria-current","true");}
+    await dot(2).click();await fits();
+    await page.setViewportSize({width:900,height:900});await fits();
+    await expect(dot(2)).toHaveAttribute("aria-current","true");
+    await gallery.getByRole("button",{name:"다음 사진",exact:true}).click();await fits();
+    await expect(dot(3)).toHaveAttribute("aria-current","true");
+    await page.setViewportSize({width:360,height:800});await fits();
+    await page.reload();await fits();await expect(dot(1)).toHaveAttribute("aria-current","true");
+    await page.screenshot({path:info.outputPath("landscape-without-square-padding.png"),fullPage:true});
+    await dot(2).click();await fits();await page.screenshot({path:info.outputPath("portrait-original-ratio.png"),fullPage:true});
+    await page.goto("/community");
+    const feed=page.locator(".doran-post:visible").filter({has:page.locator(`img[src*="/posts/${id}/"]`)}).locator(".community-photo-gallery");
+    await feed.getByRole("button",{name:"4번째 사진",exact:true}).click();
+    await expect.poll(()=>feed.evaluate(el=>{
+      const track=el.querySelector(".community-photo-track")!.getBoundingClientRect();
+      return Math.abs(track.width/track.height-4);
+    })).toBeLessThan(.05);
+    await expectNoOverflow(page);
+  }finally{await page.request.delete(base);}
+});

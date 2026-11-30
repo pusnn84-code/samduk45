@@ -1,18 +1,32 @@
 "use client";
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { isPhotoName } from "../../src/features/community/refinement-policy";
 import type { Attachment } from "./shared";
 import "./refinement.css";
-function Photo({postId,file}:{postId:string;file:Attachment}) {
+function Photo({postId,file,onMeasure}:{postId:string;file:Attachment;onMeasure?:(slot:number,ratio:number)=>void}) {
   const [failed,setFailed]=useState(false);
+  const imageRef=useRef<HTMLImageElement>(null);
+  useEffect(()=>{
+    const image=imageRef.current;
+    // Cached images may have finished before hydration attached onLoad.
+    if(image?.complete&&image.naturalWidth>0&&image.naturalHeight>0)onMeasure?.(file.slot,image.naturalWidth/image.naturalHeight);
+  },[onMeasure,file.slot,file.sha256,failed]);
   return <div className="community-photo">{failed?<div className="helper-text" role="status">사진을 표시하지 못했습니다. <button type="button" className="secondary-button" onClick={()=>setFailed(false)}>사진 다시 불러오기</button></div>:
     // Authenticated, bounded and re-encoded by our image endpoint.
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={`/api/community/posts/${postId}/files/${file.slot}/image?sha=${file.sha256}`} alt={file.name} decoding="async" loading="lazy" draggable={false} onError={()=>setFailed(true)}/>
+    <img ref={imageRef} src={`/api/community/posts/${postId}/files/${file.slot}/image?sha=${file.sha256}`} alt={file.name} decoding="async" loading="lazy" draggable={false} onLoad={event=>{
+      const image=event.currentTarget;
+      if(image.naturalWidth>0&&image.naturalHeight>0)onMeasure?.(file.slot,image.naturalWidth/image.naturalHeight);
+    }} onError={()=>setFailed(true)}/>
   }</div>;
 }
 function Gallery({postId,photos}:{postId:string;photos:Attachment[]}) {
   const [active,setActive]=useState(0);
+  const [ratios,setRatios]=useState<Record<number,number>>({});
+  const measure=useCallback((slot:number,ratio:number)=>{
+    if(!Number.isFinite(ratio)||ratio<=0)return;
+    setRatios(current=>current[slot]===ratio?current:{...current,[slot]:ratio});
+  },[]);
   const activeRef=useRef(0);
   const track=useRef<HTMLDivElement>(null);
   const trackId=useId();
@@ -24,7 +38,14 @@ function Gallery({postId,photos}:{postId:string;photos:Attachment[]}) {
   useEffect(()=>{
     const element=track.current;
     if(!element)return;
-    const observer=new ResizeObserver(()=>element.scrollTo({left:activeRef.current*element.clientWidth,behavior:"instant"}));
+    let width=element.clientWidth;
+    const observer=new ResizeObserver(()=>{
+      // Photo height changes must not interrupt a native horizontal swipe.
+      const nextWidth=element.clientWidth;
+      if(nextWidth===width)return;
+      width=nextWidth;
+      element.scrollTo({left:activeRef.current*width,behavior:"instant"});
+    });
     observer.observe(element);
     return ()=>observer.disconnect();
   },[]);
@@ -36,14 +57,14 @@ function Gallery({postId,photos}:{postId:string;photos:Attachment[]}) {
   }
   return <section className="community-photos community-photo-gallery" aria-label="첨부 사진" aria-roledescription="사진 슬라이드">
     <div className="community-photo-window">
-      <div ref={track} id={trackId} className="community-photo-track" tabIndex={0} aria-label="사진 넘기기" onKeyDown={keyDown} onScroll={event=>{
+      <div ref={track} id={trackId} className="community-photo-track" style={{aspectRatio:ratios[photos[active].slot]??4/3}} tabIndex={0} aria-label="사진 넘기기" onKeyDown={keyDown} onScroll={event=>{
         const element=event.currentTarget;
         if(!element.clientWidth)return;
         const index=Math.max(0,Math.min(photos.length-1,Math.round(element.scrollLeft/element.clientWidth)));
         activeRef.current=index;setActive(index);
       }}>
         {photos.map((file,index)=><div key={`${file.slot}-${file.sha256}`} className="community-photo-slide" role="group" aria-roledescription="사진" aria-label={`${index+1} / ${photos.length}`} aria-hidden={index!==active} inert={index!==active}>
-          <Photo postId={postId} file={file}/>
+          <Photo postId={postId} file={file} onMeasure={measure}/>
         </div>)}
       </div>
       <span className="community-photo-counter" aria-hidden="true">{active+1}/{photos.length}</span>
