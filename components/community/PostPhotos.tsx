@@ -17,6 +17,7 @@ function usePhotoNavigation(count:number,initial=0) {
   const [active,setActive]=useState(initial);
   const activeRef=useRef(initial);
   const track=useRef<HTMLDivElement>(null);
+  const setTrack=useCallback((element:HTMLDivElement|null)=>{track.current=element;},[]);
   const trackId=useId();
   const measuredWidth=useRef(0);
   const syncWidth=useCallback((element:HTMLDivElement)=>{
@@ -50,7 +51,7 @@ function usePhotoNavigation(count:number,initial=0) {
     if(next===null)return;
     event.preventDefault();event.stopPropagation();select(next);
   }
-  return {active,activeRef,track,trackId,select,scroll,keyDown};
+  return {active,activeRef,track,setTrack,trackId,select,scroll,keyDown};
 }
 type Navigation=ReturnType<typeof usePhotoNavigation>;
 function Controls({photos,nav}:{photos:Attachment[];nav:Navigation}) {
@@ -62,9 +63,10 @@ function Controls({photos,nav}:{photos:Attachment[];nav:Navigation}) {
   </div>;
 }
 function Slides({postId,photos,nav,viewer=false,onOpen}:{postId:string;photos:Attachment[];nav:Navigation;viewer?:boolean;onOpen?:()=>void}) {
-  return <div ref={nav.track} id={nav.trackId} className={viewer?"community-photo-viewer-track":"community-photo-track"} tabIndex={0} aria-label={viewer?"큰 사진 넘기기":"사진 넘기기"} onKeyDown={viewer?undefined:event=>nav.keyDown(event)} onScroll={event=>nav.scroll(event.currentTarget)}>
-    {photos.map((file,index)=><div key={`${file.slot}-${file.sha256}`} className="community-photo-slide" role="group" aria-roledescription="사진" aria-label={`${index+1} / ${photos.length}`} aria-hidden={index!==nav.active} inert={index!==nav.active}>
-      <Photo postId={postId} file={file} onOpen={viewer?undefined:onOpen} eager={viewer&&index===nav.active}/>
+  const {setTrack,trackId,active,keyDown,scroll}=nav;
+  return <div ref={setTrack} id={trackId} className={viewer?"community-photo-viewer-track":"community-photo-track"} tabIndex={0} aria-label={viewer?"큰 사진 넘기기":"사진 넘기기"} onKeyDown={viewer?undefined:event=>keyDown(event)} onScroll={event=>scroll(event.currentTarget)}>
+    {photos.map((file,index)=><div key={`${file.slot}-${file.sha256}`} className="community-photo-slide" role="group" aria-roledescription="사진" aria-label={`${index+1} / ${photos.length}`} aria-hidden={index!==active} inert={index!==active}>
+      <Photo postId={postId} file={file} onOpen={viewer?undefined:onOpen} eager={viewer&&index===active}/>
     </div>)}
   </div>;
 }
