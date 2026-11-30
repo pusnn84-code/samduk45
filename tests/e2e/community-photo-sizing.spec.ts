@@ -52,8 +52,9 @@ test("fixed photo frames preserve layout and open a full-screen viewer without z
       return selected===Math.round(track.scrollLeft/track.clientWidth);
     })).toBe(true);
     await dot(1).click();await fits();
-    await page.screenshot({path:info.outputPath("fixed-frame-landscape.png"),fullPage:true});
-    await dot(2).click();await fits();await page.screenshot({path:info.outputPath("fixed-frame-portrait.png"),fullPage:true});
+    await page.screenshot({path:info.outputPath("fixed-frame-landscape.png"),fullPage:false});
+    await dot(2).click();await fits();await page.screenshot({path:info.outputPath("fixed-frame-portrait.png"),fullPage:false});
+    await expect(dot(2)).toHaveAttribute("aria-current","true");
     const opener=gallery.getByRole("button",{name:"sizing-1.png 크게 보기",exact:true});
     await opener.click();
     const viewer=page.getByRole("dialog",{name:"사진 크게 보기"});
@@ -66,7 +67,7 @@ test("fixed photo frames preserve layout and open a full-screen viewer without z
     await expect(viewer.getByRole("status")).toHaveText("3 / 5");
     await page.keyboard.press("ArrowRight");
     await expect(viewer.getByRole("status")).toHaveText("4 / 5");
-    await page.screenshot({path:info.outputPath("full-screen-photo-viewer.png"),fullPage:true});
+    await page.screenshot({path:info.outputPath("full-screen-photo-viewer.png"),fullPage:false});
     await viewer.getByRole("button",{name:"사진 닫기",exact:true}).click();
     await expect(viewer).toHaveCount(0);
     await expect(dot(4)).toHaveAttribute("aria-current","true");
