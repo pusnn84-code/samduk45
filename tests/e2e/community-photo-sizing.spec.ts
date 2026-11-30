@@ -3,7 +3,7 @@ import sharp from "sharp";
 import { expect,test } from "@playwright/test";
 import { login,expectNoOverflow } from "./helpers";
 test.use({serviceWorkers:"block"});
-test("mixed photo sizes fit naturally without crop, and keep navigation after resize and reload",async({page},info)=>{
+test("fixed photo frames preserve layout and open a full-screen viewer without zoom controls",async({page},info)=>{
   test.skip(process.env.E2E_DATABASE_READY!=="1","Disposable CI database required");
   test.setTimeout(120000);
   const database=new URL(process.env.DATABASE_URL!);
@@ -29,7 +29,7 @@ test("mixed photo sizes fit naturally without crop, and keep navigation after re
         const image=el.querySelector('.community-photo-slide[aria-hidden="false"] img') as HTMLImageElement;
         if(!image?.complete||!image.naturalWidth||!image.naturalHeight)return 999;
         const bounds=track.getBoundingClientRect();
-        const expected=Math.min(bounds.width*image.naturalHeight/image.naturalWidth,innerHeight*.78,900);
+        const expected=Math.min(bounds.width*3/4,innerHeight*.78,900);
         return Math.abs(bounds.height-expected);
       })).toBeLessThan(2);
       expect(await gallery.locator('.community-photo-slide[aria-hidden="false"] img').evaluate(el=>getComputedStyle(el).objectFit)).toBe("contain");
@@ -52,14 +52,36 @@ test("mixed photo sizes fit naturally without crop, and keep navigation after re
       return selected===Math.round(track.scrollLeft/track.clientWidth);
     })).toBe(true);
     await dot(1).click();await fits();
-    await page.screenshot({path:info.outputPath("landscape-without-square-padding.png"),fullPage:true});
-    await dot(2).click();await fits();await page.screenshot({path:info.outputPath("portrait-original-ratio.png"),fullPage:true});
+    await page.screenshot({path:info.outputPath("fixed-frame-landscape.png"),fullPage:true});
+    await dot(2).click();await fits();await page.screenshot({path:info.outputPath("fixed-frame-portrait.png"),fullPage:true});
+    const opener=gallery.getByRole("button",{name:"sizing-1.png 크게 보기",exact:true});
+    await opener.click();
+    const viewer=page.getByRole("dialog",{name:"사진 크게 보기"});
+    await expect(viewer).toBeVisible();
+    await expect(viewer.getByRole("status")).toHaveText("2 / 5");
+    await expect(viewer.getByRole("button",{name:/확대|축소|\\+|−/})).toHaveCount(0);
+    await expect.poll(()=>viewer.locator('.community-photo-slide[aria-hidden="false"] img').evaluate(el=>(el as HTMLImageElement).complete&&(el as HTMLImageElement).naturalWidth>0)).toBe(true);
+    expect(await page.evaluate(()=>document.body.style.overflow)).toBe("hidden");
+    await viewer.getByRole("button",{name:"다음 사진",exact:true}).click();
+    await expect(viewer.getByRole("status")).toHaveText("3 / 5");
+    await page.keyboard.press("ArrowRight");
+    await expect(viewer.getByRole("status")).toHaveText("4 / 5");
+    await page.screenshot({path:info.outputPath("full-screen-photo-viewer.png"),fullPage:true});
+    await viewer.getByRole("button",{name:"사진 닫기",exact:true}).click();
+    await expect(viewer).toHaveCount(0);
+    await expect(dot(4)).toHaveAttribute("aria-current","true");
+    await expect(gallery.getByRole("button",{name:"sizing-3.png 크게 보기",exact:true})).toBeFocused();
+    expect(await page.evaluate(()=>document.body.style.overflow)).not.toBe("hidden");
+    await gallery.getByRole("button",{name:"sizing-3.png 크게 보기",exact:true}).click();
+    await expect(viewer).toBeVisible();
+    await page.keyboard.press("Escape");await expect(viewer).toHaveCount(0);
+    await fits();
     await page.goto("/community");
     const feed=page.locator(".doran-post:visible").filter({has:page.locator(`img[src*="/posts/${id}/"]`)}).locator(".community-photo-gallery");
     await feed.getByRole("button",{name:"4번째 사진",exact:true}).click();
     await expect.poll(()=>feed.evaluate(el=>{
       const track=el.querySelector(".community-photo-track")!.getBoundingClientRect();
-      return Math.abs(track.width/track.height-4);
+      return Math.abs(track.width/track.height-4/3);
     })).toBeLessThan(.05);
     await expectNoOverflow(page);
   }finally{await page.request.delete(base);}
