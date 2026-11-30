@@ -6,6 +6,8 @@ test.use({serviceWorkers:"block"});
 test("mixed photo sizes fit naturally without crop, and keep navigation after resize and reload",async({page},info)=>{
   test.skip(process.env.E2E_DATABASE_READY!=="1","Disposable CI database required");
   test.setTimeout(120000);
+  const database=new URL(process.env.DATABASE_URL!);
+  if(process.env.CI!=="true"||!["localhost","127.0.0.1"].includes(database.hostname)||database.pathname!=="/prayer_e2e")throw Error("DISPOSABLE_CI_DATABASE_REQUIRED");
   await page.setViewportSize({width:360,height:800});await login(page);
   const images=await Promise.all([[640,360],[480,640],[500,500],[1024,256],[300,1600]].map(async([width,height],index)=>{
     const bytes=await sharp({create:{width,height,channels:3,background:["#b5d9e3","#d4c8b8","#b8cec0","#d9c7d2","#c3ccdf"][index]}}).png().toBuffer();
@@ -41,7 +43,15 @@ test("mixed photo sizes fit naturally without crop, and keep navigation after re
     await gallery.getByRole("button",{name:"다음 사진",exact:true}).click();await fits();
     await expect(dot(3)).toHaveAttribute("aria-current","true");
     await page.setViewportSize({width:360,height:800});await fits();
-    await page.reload();await fits();await expect(dot(1)).toHaveAttribute("aria-current","true");
+    await expect(dot(3)).toHaveAttribute("aria-current","true");
+    await page.reload();await fits();
+    // Browsers may restore the previous horizontal scroll position on reload.
+    await expect.poll(()=>gallery.evaluate(el=>{
+      const track=el.querySelector(".community-photo-track") as HTMLElement;
+      const selected=Array.from(el.querySelectorAll(".community-photo-dots button")).findIndex(button=>button.getAttribute("aria-current")==="true");
+      return selected===Math.round(track.scrollLeft/track.clientWidth);
+    })).toBe(true);
+    await dot(1).click();await fits();
     await page.screenshot({path:info.outputPath("landscape-without-square-padding.png"),fullPage:true});
     await dot(2).click();await fits();await page.screenshot({path:info.outputPath("portrait-original-ratio.png"),fullPage:true});
     await page.goto("/community");
