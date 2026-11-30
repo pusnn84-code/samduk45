@@ -30,6 +30,14 @@ function Gallery({postId,photos}:{postId:string;photos:Attachment[]}) {
   const activeRef=useRef(0);
   const track=useRef<HTMLDivElement>(null);
   const trackId=useId();
+  const measuredWidth=useRef(0);
+  const syncWidth=useCallback((element:HTMLDivElement)=>{
+    const width=element.clientWidth;
+    if(width===measuredWidth.current)return false;
+    measuredWidth.current=width;
+    element.scrollTo({left:activeRef.current*width,behavior:"instant"});
+    return true;
+  },[]);
   function select(index:number) {
     const next=Math.max(0,Math.min(photos.length-1,index));
     activeRef.current=next;setActive(next);
@@ -38,17 +46,13 @@ function Gallery({postId,photos}:{postId:string;photos:Attachment[]}) {
   useEffect(()=>{
     const element=track.current;
     if(!element)return;
-    let width=element.clientWidth;
-    const observer=new ResizeObserver(()=>{
-      // Photo height changes must not interrupt a native horizontal swipe.
-      const nextWidth=element.clientWidth;
-      if(nextWidth===width)return;
-      width=nextWidth;
-      element.scrollTo({left:activeRef.current*width,behavior:"instant"});
-    });
+    measuredWidth.current=element.clientWidth;
+    // Both resize and scroll can arrive first after a width change.
+    // Never derive a new photo index from a scroll offset at the old width.
+    const observer=new ResizeObserver(()=>syncWidth(element));
     observer.observe(element);
     return ()=>observer.disconnect();
-  },[]);
+  },[syncWidth]);
   function keyDown(event:KeyboardEvent<HTMLDivElement>) {
     if(event.target!==event.currentTarget)return;
     const next=event.key==="ArrowRight"?active+1:event.key==="ArrowLeft"?active-1:event.key==="Home"?0:event.key==="End"?photos.length-1:null;
@@ -59,7 +63,7 @@ function Gallery({postId,photos}:{postId:string;photos:Attachment[]}) {
     <div className="community-photo-window">
       <div ref={track} id={trackId} className="community-photo-track" style={{aspectRatio:ratios[photos[active].slot]??4/3}} tabIndex={0} aria-label="사진 넘기기" onKeyDown={keyDown} onScroll={event=>{
         const element=event.currentTarget;
-        if(!element.clientWidth)return;
+        if(!element.clientWidth||syncWidth(element))return;
         const index=Math.max(0,Math.min(photos.length-1,Math.round(element.scrollLeft/element.clientWidth)));
         activeRef.current=index;setActive(index);
       }}>
