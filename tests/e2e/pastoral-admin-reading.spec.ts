@@ -30,10 +30,10 @@ test("pastor reads both report types inline, keeps exports and review state, and
     await page.setViewportSize({width:360,height:800});await login(page,"admin");
     const downloads:string[]=[];page.on("request",r=>{if(/\/(txt|export)(?:\?|$)/.test(r.url()))downloads.push(r.url());});
     await page.goto("/admin/pastoral-reports");
-    await expect(page.locator(".pastoral-admin-settings")).not.toHaveAttribute("open");
-    const row=page.locator(".pastoral-reading-list-card").filter({hasText:samName}).filter({hasText:"샘원 나눔·소식"});
+    await expect(page.locator(".pastoral-admin-settings:visible")).not.toHaveAttribute("open");
+    const row=page.locator(".pastoral-reading-list-card:visible").filter({hasText:samName}).filter({hasText:"샘원 나눔·소식"});
     await expect(row).toContainText("미확인");await row.getByRole("button",{name:/목양지 보기/}).click();
-    const detail=page.locator(".pastoral-admin-detail");
+    const detail=page.locator(".pastoral-admin-detail:visible");
     await expect(detail).toContainText("관리자 확인 완료");
     for(const text of ["앱 화면에서 읽는 나눔","두 번째 줄도 그대로","예시 기도제목","예시 소식"])await expect(detail).toContainText(text);
     await expect(detail.locator("table,textarea,input")).toHaveCount(0);expect(downloads).toEqual([]);
@@ -46,8 +46,8 @@ test("pastor reads both report types inline, keeps exports and review state, and
     const saved=await readFile((await download.path())!,"utf8");expect(saved).toContain("예시 기도제목");expect(saved).toContain("예시 소식");
     await detail.locator(".pastoral-report-more>summary").click();
     await detail.getByRole("button",{name:"목록으로",exact:true}).click();
-    await expect(page.locator(".pastoral-reading-list-card").filter({hasText:samName}).filter({hasText:"샘원 나눔·소식"}).locator(".pastoral-reading-reviewed")).toBeVisible();
-    await page.locator(".pastoral-reading-list-card").filter({hasText:samName}).filter({hasText:"샘모임 기록"}).getByRole("button",{name:/목양지 보기/}).click();
+    await expect(page.locator(".pastoral-reading-list-card:visible").filter({hasText:samName}).filter({hasText:"샘원 나눔·소식"}).locator(".pastoral-reading-reviewed")).toBeVisible();
+    await page.locator(".pastoral-reading-list-card:visible").filter({hasText:samName}).filter({hasText:"샘모임 기록"}).getByRole("button",{name:/목양지 보기/}).click();
     for(const text of ["오후 7:30","예시 모임 장소","예시리더","예시샘원","2명","샘리더의 기도제목"])await expect(detail).toContainText(text);
     await expectNoOverflow(page);await page.screenshot({path:info.outputPath("admin-report-meeting-360.png"),fullPage:true});
     await page.goto("/admin/pastoral-reports?id="+ids[2]);
