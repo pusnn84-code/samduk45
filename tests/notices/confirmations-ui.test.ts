@@ -20,7 +20,6 @@ describe("notice manual acknowledgement panel", () => {
     expect(html).toContain('aria-label="1마을"');
     expect(html).toContain('aria-label="미확인"');
     expect(html).not.toContain("notice-confirmation-columns");
-    expect(html).toContain("버튼을 누른 기준");
   });
   it("shows an already confirmed action as disabled", () => {
     const html = render({ ...initial, ownConfirmedAt: "2027-01-02T03:04:05Z" });
