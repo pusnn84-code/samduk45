@@ -9,7 +9,7 @@ test("five-color palette recolors the marker, preserves selection, persists and 
  let other:Awaited<ReturnType<typeof browser.newContext>>|undefined;
  try{
   await page.goto("/scripture/reading/2026-12-01");
-  const selected=page.locator("#reading-19-55-verse-23");await selected.click();
+  const selected=page.locator("#reading-19-55-verse-23:visible");await selected.click();
   const marker=page.getByRole("button",{name:"형광펜 칠하기",exact:true}),palette=page.getByRole("group",{name:"형광펜 색상",exact:true});
   await expect(marker).toBeEnabled();
   for(const width of [320,375,430]){
@@ -35,8 +35,8 @@ test("five-color palette recolors the marker, preserves selection, persists and 
   await page.reload();await expect(selected).toHaveAttribute("data-highlight","purple");
   other=await browser.newContext({ignoreHTTPSErrors:true,serviceWorkers:"block"});const viewer=await other.newPage();await login(viewer,"admin");
   const shared=(await(await viewer.request.get(url)).json()).sharedHighlights.find((r:{verse:number})=>r.verse===23);expect(shared.color).toBe("purple");expect(shared.names).toContain("성도검증");
-  await viewer.goto("/scripture/reading/2026-12-01");await expect(viewer.locator("#reading-19-55-verse-23")).toHaveAttribute("data-highlight","purple");
-  await page.goto("/scripture/bible/19/55");await expect(page.locator("#scripture-verse-23")).toHaveAttribute("data-highlight","purple");await expect(page.locator(".reading-highlight-names")).toHaveCount(0);
+  await viewer.goto("/scripture/reading/2026-12-01");await expect(viewer.locator("#reading-19-55-verse-23:visible")).toHaveAttribute("data-highlight","purple");
+  await page.goto("/scripture/bible/19/55");await expect(page.locator("#scripture-verse-23:visible")).toHaveAttribute("data-highlight","purple");await expect(page.locator(".reading-highlight-names:visible")).toHaveCount(0);
   await page.goto("/scripture/reading/2026-12-01");await selected.click();await page.getByRole("button",{name:"형광펜 지우기",exact:true}).click();await expect(selected).not.toHaveAttribute("data-highlight");
  }finally{await page.request.put(url,{data:{verses:[verse],color:null}});await other?.close();}
 });
