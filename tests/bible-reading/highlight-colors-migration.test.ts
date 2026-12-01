@@ -4,7 +4,7 @@ import {prepareProductionHighlightColors,upgradeHighlightColors} from "../../scr
 const state=[{conname:"scripture_highlights_color_check",convalidated:true,marker:null},{conname:"bible_reading_highlights_color_check",convalidated:true,marker:null}];
 it("skips previews, refuses missing constraints and does not repeat a completed upgrade",async()=>{
  expect(await prepareProductionHighlightColors({VERCEL_ENV:"preview"})).toEqual({status:"skipped"});
- const missing=vi.fn(async()=>({rows:[]}));
+ const missing=vi.fn<(sql:string)=>Promise<{rows:Record<string,unknown>[]}>>().mockResolvedValue({rows:[]});
  await expect(upgradeHighlightColors({query:missing})).rejects.toThrow("HIGHLIGHT_COLOR_SCHEMA_UNEXPECTED_STATE");expect(missing.mock.calls.at(-1)?.[0]).toBe("rollback");
  const ready=vi.fn(async(sql:string)=>({rows:sql.includes("pg_constraint")?state.map(row=>({...row,marker:"samduk45:highlight-five-colors:20261202"})):[]}));
  expect(await upgradeHighlightColors({query:ready})).toEqual({status:"already-ready"});
