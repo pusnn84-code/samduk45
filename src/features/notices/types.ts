@@ -1,6 +1,6 @@
 export type NoticeStatus = "draft" | "published";
 
-export type MemberNoticeSummary = {
+export type MemberNoticeSummary = import("./lifecycle").NoticeLifecycle & {
   id: string;
   title: string;
   publishedAt: string;
@@ -30,14 +30,14 @@ export type NoticeConfirmationState = {
 
 export type NoticeImage = { url: string; width: number; height: number };
 
-export type AdminNoticeInput = {
+export type AdminNoticeInput = import("./lifecycle").NoticeLifecycle & {
   title: string;
   body: string;
   status: NoticeStatus;
   image?: import("./image").NoticeImageUpload | null;
 };
 
-export type AdminNoticeRow = {
+export type AdminNoticeRow = import("./lifecycle").NoticeLifecycle & {
   id: string;
   title: string;
   body: string;

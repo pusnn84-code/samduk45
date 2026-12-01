@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { getDb } from "../../db/client";
 import { noticeImages, noticeReads, notices, users } from "../../db/schema";
 import { DomainError } from "../../lib/http";
+import {isNoticeComplete,isNoticeDate} from "./lifecycle";
 import { noticeRevisionSql } from "./revision";
 import type {
   AdminNoticeInput,
@@ -47,7 +48,8 @@ function normalizeNoticeInput(input: AdminNoticeInput): AdminNoticeInput {
   const body = input.body.replace(/\r\n?/g, "\n").trim();
   if (!title || !body) throw new DomainError("INVALID_NOTICE", 400);
   if (title.length > 200) throw new DomainError("NOTICE_TITLE_TOO_LONG", 400);
-  return { title, body, status: input.status };
+  if(input.deadline!==undefined&&input.deadline!==null&&!isNoticeDate(input.deadline))throw new DomainError("INVALID_NOTICE",400);
+  return { title, body, status: input.status, ...(input.deadline!==undefined?{deadline:input.deadline}:{}), ...(input.completedManually!==undefined?{completedManually:input.completedManually}:{}) };
 }
 
 function memberSummary(row: {
@@ -55,12 +57,15 @@ function memberSummary(row: {
   title: string;
   publishedAt: Date | null;
   readAt: Date | null;
+  deadline?:string|null;
+  completedManually?:boolean;
 }): MemberNoticeSummary {
   return {
     id: row.id,
     title: row.title,
     publishedAt: row.publishedAt?.toISOString() ?? "",
     isUnread: row.readAt === null,
+    deadline:row.deadline??null, completedManually:row.completedManually??false, isComplete:isNoticeComplete(row),
   };
 }
 
@@ -72,6 +77,7 @@ export async function listPublishedNotices(
       id: notices.id,
       title: notices.title,
       publishedAt: notices.publishedAt,
+      deadline:notices.deadline, completedManually:notices.completedManually,
       readAt: noticeReads.readAt,
     })
     .from(notices)
@@ -102,6 +108,7 @@ export async function getPublishedNoticeForUser(
       imageWidth: noticeImages.width,
       imageHeight: noticeImages.height,
       publishedAt: notices.publishedAt,
+      deadline:notices.deadline, completedManually:notices.completedManually,
       readAt: noticeReads.readAt,
     })
     .from(notices)
@@ -182,6 +189,7 @@ export async function createNotice(
         body: notices.body,
         status: notices.status,
         publishedAt: notices.publishedAt,
+      deadline:notices.deadline, completedManually:notices.completedManually,
       });
 
     if (input.image) await tx.insert(noticeImages).values({noticeId: created.id, ...input.image});
@@ -204,6 +212,7 @@ export async function updateNotice(
       .select({
         status: notices.status,
         publishedAt: notices.publishedAt,
+      deadline:notices.deadline, completedManually:notices.completedManually,
       })
       .from(notices)
       .where(eq(notices.id, id))
@@ -223,6 +232,7 @@ export async function updateNotice(
         title: normalized.title,
         body: normalized.body,
         status: normalized.status,
+        deadline:normalized.deadline, completedManually:normalized.completedManually,
         publishedAt: nextNoticePublishedAt(
           existing.status as NoticeStatus,
           normalized.status,
@@ -238,6 +248,7 @@ export async function updateNotice(
         body: notices.body,
         status: notices.status,
         publishedAt: notices.publishedAt,
+      deadline:notices.deadline, completedManually:notices.completedManually,
       });
 
     if (input.image === null) await tx.delete(noticeImages).where(eq(noticeImages.noticeId, id));
@@ -271,6 +282,7 @@ export async function listNoticesForAdmin(): Promise<AdminNoticeRow[]> {
       body: notices.body,
       status: notices.status,
       publishedAt: notices.publishedAt,
+      deadline:notices.deadline, completedManually:notices.completedManually,
       createdAt: notices.createdAt,
       updatedAt: notices.updatedAt,
       imageVersion: noticeImages.version,
@@ -304,6 +316,7 @@ export async function listNoticesForAdmin(): Promise<AdminNoticeRow[]> {
     title: row.title,
     body: row.body,
     status: row.status as NoticeStatus,
+    deadline:row.deadline, completedManually:row.completedManually, isComplete:isNoticeComplete(row),
     publishedAt: row.publishedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -319,4 +332,10 @@ export async function getNoticeImage(noticeId: string, isAdmin: boolean) {
     .where(and(eq(notices.id, noticeId), isAdmin ? undefined : eq(notices.status, "published")))
     .limit(1);
   return image ?? null;
+}
+
+export async function setNoticeCompletion(id:string,completedManually:boolean){
+ const [row]=await getDb().update(notices).set({completedManually}).where(eq(notices.id,id)).returning({id:notices.id,deadline:notices.deadline,completedManually:notices.completedManually});
+ if(!row)throw new DomainError("NOTICE_NOT_FOUND",404);
+ return {...row,isComplete:isNoticeComplete(row)};
 }

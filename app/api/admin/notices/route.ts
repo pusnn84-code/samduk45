@@ -34,7 +34,7 @@ export async function POST(request: Request) {
     requireNoticePublisher(user);
     if ((request.headers.get("origin") && request.headers.get("origin") !== new URL(request.url).origin) || request.headers.get("sec-fetch-site") === "cross-site") throw new DomainError("FORBIDDEN", 403);
     const input = await parseNoticeRequest(request);
-    if (user.role !== "admin" && input.status !== "published") throw new DomainError("FORBIDDEN", 403);
+    if (user.role !== "admin" && (input.status !== "published" || input.completedManually !== undefined)) throw new DomainError("FORBIDDEN", 403);
     const result = await createNotice(user.id, input);
     if (result.didPublish) schedulePushDelivery();
     return NextResponse.json(

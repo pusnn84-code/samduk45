@@ -1,4 +1,6 @@
 import Link from "next/link";
+import {NoticeCompletion} from "./NoticeCompletion";
+import {noticeDeadlineLabel} from "../../src/features/notices/lifecycle";
 import type { MemberNoticeDetail } from "../../src/features/notices/types";
 
 function displayDate(value: string) {
@@ -16,9 +18,10 @@ export function NoticeDetail({ notice, children }: { notice: MemberNoticeDetail;
     <article className="card notice-detail">
       <div className="notice-detail-heading">
         <div>
-          <p className="eyebrow">공지</p>
+          <p className="eyebrow">공지 <NoticeCompletion notice={notice}/></p>
           <h2>{notice.title}</h2>
           <time dateTime={notice.publishedAt}>{displayDate(notice.publishedAt)}</time>
+          {notice.deadline&&<p className="helper-text">{noticeDeadlineLabel(notice.deadline)}</p>}
         </div>
         <Link href="/notices" className="text-link">목록으로</Link>
       </div>

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import {NoticeCompletion} from "./NoticeCompletion";
+import {noticeDeadlineLabel} from "../../src/features/notices/lifecycle";
 import "./pinned-plan.css";
 import type { MemberNoticeSummary } from "../../src/features/notices/types";
 
@@ -32,11 +34,12 @@ export function NoticeList({
           key={notice.id}
         >
           <span className="notice-title-line">
+            <NoticeCompletion notice={notice}/>
             {notice.isUnread && <strong className="notice-new-badge">NEW</strong>}
             <strong>{notice.title}</strong>
           </span>
           <time dateTime={notice.publishedAt}>
-            {displayDate(notice.publishedAt)}
+            {displayDate(notice.publishedAt)}{notice.deadline&&" · "+noticeDeadlineLabel(notice.deadline)}
           </time>
         </Link>
       ))}

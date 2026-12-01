@@ -209,6 +209,8 @@ export const notices = appSchema.table(
     id: uuid("id").defaultRandom().primaryKey(),
     title: text("title").notNull(),
     body: text("body").notNull(),
+    deadline: date("deadline"),
+    completedManually: boolean("completed_manually").notNull().default(false),
     status: varchar("status", { length: 20 }).notNull(),
     authorUserId: uuid("author_user_id")
       .notNull()

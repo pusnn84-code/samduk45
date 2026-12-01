@@ -3,10 +3,14 @@ import { DomainError } from "../../lib/http";
 import { normalizeNoticeImage } from "./image";
 import type { AdminNoticeInput } from "./types";
 
+import {isNoticeDate} from "./lifecycle";
+
 const schema = z.object({
   title: z.string().trim().min(1).max(200),
   body: z.string().trim().min(1).max(50_000),
   status: z.enum(["draft", "published"]),
+  deadline: z.union([z.string().refine(isNoticeDate),z.null()]).optional(),
+  completedManually: z.boolean().optional(),
 });
 const MAX_REQUEST_BYTES = 3.5 * 1024 * 1024;
 
@@ -44,7 +48,9 @@ export async function parseNoticeRequest(request: Request): Promise<AdminNoticeI
   try {
     if (contentType.startsWith("multipart/form-data")) {
       const form = await new Response(new Uint8Array(bytes), {headers: {"content-type": contentType}}).formData();
-      fields = Object.fromEntries(["title", "body", "status"].map(key => [key, form.get(key)]));
+      fields = {...Object.fromEntries(["title", "body", "status"].map(key => [key, form.get(key)])),
+        ...(form.has("deadline")?{deadline:form.get("deadline")||null}:{}),
+        ...(form.has("completedManually")?{completedManually:form.get("completedManually")==="true"?true:form.get("completedManually")==="false"?false:"invalid"}:{})};
       const images = form.getAll("image");
       if (images.length > 1 || (images[0] !== undefined && !(images[0] instanceof File))) throw new Error("invalid image field");
       file = images[0] as File | undefined;

@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import {NoticeCompletion} from "../../notices/NoticeCompletion";
+import {noticeDeadlineLabel} from "../../../src/features/notices/lifecycle";
 import type { AdminNoticeRow, NoticeStatus } from "../../../src/features/notices/types";
 
 export function AdminNoticeList({
@@ -46,11 +48,12 @@ export function AdminNoticeList({
             <article className="admin-notice-row" key={notice.id}>
               <div>
                 <div className="admin-notice-title-line">
-                  <strong>{notice.title}</strong>
+                  <strong>{notice.title}</strong><NoticeCompletion notice={notice}/>
                   <span className={notice.status === "published" ? "status-pill is-success" : "status-pill"}>
                     {notice.status === "published" ? "발행됨" : "임시저장"}
                   </span>
                 </div>
+                {notice.deadline&&<p className="helper-text">{noticeDeadlineLabel(notice.deadline)}</p>}
                 <p className="helper-text">
                   {notice.status === "published"
                     ? "전체 사용자 열람 " + notice.readCount + " / " + notice.targetActiveUsers

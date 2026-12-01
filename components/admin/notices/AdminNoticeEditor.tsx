@@ -1,16 +1,17 @@
 "use client";
+import "../../notices/notice-lifecycle.css";
 
 import { useEffect, useRef, useState } from "react";
 import type { AdminNoticeRow, NoticeStatus } from "../../../src/features/notices/types";
 
 async function saveNotice(
   notice: AdminNoticeRow | null,
-  payload: { title: string; body: string; status: NoticeStatus },
+  payload: { title: string; body: string; status: NoticeStatus; deadline:string; completedManually?:boolean },
   image: File | null,
   removeImage: boolean,
 ) {
   const form = new FormData();
-  Object.entries(payload).forEach(([key, value]) => form.set(key, value));
+  Object.entries(payload).forEach(([key, value]) => form.set(key, String(value)));
   if (image) form.set("image", image);
   else if (removeImage) form.set("removeImage", "true");
   const response = await fetch(
@@ -43,6 +44,8 @@ export function AdminNoticeEditor({
 }) {
   const [title, setTitle] = useState(notice?.title ?? "");
   const [body, setBody] = useState(notice?.body ?? "");
+  const [deadline,setDeadline]=useState(notice?.deadline??"");
+  const [completedManually,setCompletedManually]=useState(notice?.completedManually??false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [image, setImage] = useState<File | null>(null);
@@ -77,8 +80,8 @@ export function AdminNoticeEditor({
     setBusy(true);
     setError("");
     try {
-      await saveNotice(notice, { title, body, status }, image, removeImage);
-      if (!notice) { setTitle(""); setBody(""); changeImage(null); setBusy(false); }
+      await saveNotice(notice, { title, body, status, deadline, ...(!publishOnly?{completedManually}:{}) }, image, removeImage);
+      if (!notice) { setTitle(""); setBody(""); setDeadline(""); setCompletedManually(false); changeImage(null); setBusy(false); }
       onSaved();
     } catch (cause) {
       setError(cause instanceof Error && cause.name === "TimeoutError"
@@ -136,6 +139,12 @@ export function AdminNoticeEditor({
             placeholder="공지 내용을 입력하세요."
           />
         </label>
+        <div className="notice-deadline-editor">
+          <label>마감 기한 (선택)<input type="date" value={deadline} disabled={busy} onChange={event=>setDeadline(event.target.value)}/></label>
+          <p className="helper-text">선택한 날짜가 지나면 공지 목록에 ‘완료’가 표시됩니다. 비워두면 기한 없이 게시됩니다.</p>
+          {deadline&&<button type="button" className="text-button" disabled={busy} onClick={()=>setDeadline("")}>기한 지우기</button>}
+        </div>
+        {!publishOnly&&<label className="notice-manual-completion"><input type="checkbox" checked={completedManually} disabled={busy} onChange={event=>setCompletedManually(event.target.checked)}/>수동 완료 처리</label>}
       </div>
 
       {error && <p className="error-text" role="alert">{error}</p>}

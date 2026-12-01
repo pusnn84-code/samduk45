@@ -1,0 +1,7 @@
+
+.notice-complete-badge { display:inline-flex; align-items:center; flex-shrink:0; white-space:nowrap; padding:3px 8px; border-radius:6px; background:#e4e8e9; color:#627178; font-size:12px; font-weight:700; line-height:1.5; }
+.notice-list-row:has(.notice-complete-badge) { background:#f5f6f6; }
+.notice-list-row:has(.notice-complete-badge) .notice-title-line>strong:not(.notice-new-badge) { color:#69777d; }
+.notice-deadline-editor { padding:16px; border:1px solid #b8d6de; background:#edf6f8; border-radius:12px; }
+.notice-manual-completion { display:flex!important; align-items:center; gap:8px; }
+.notice-manual-completion input { width:18px!important; height:18px!important; min-height:18px!important; }
