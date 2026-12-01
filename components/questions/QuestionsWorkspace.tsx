@@ -64,7 +64,7 @@ export function QuestionsWorkspace({initialId=null}:{initialId?:string|null}={})
   catch(e){setError(errorText(e));}finally{setBusy(false);}
  }
  return <section className="questions-workspace">
-  <header className="questions-intro"><h2>질문있습니다</h2></header>
+  <header className="questions-intro"><h2>질문있어요</h2></header>
   {error&&<p role="alert" className="questions-error">{error}</p>}
   {selected?<>
    <button type="button" className="questions-secondary" onClick={()=>open(null)}>대화 목록</button>
