@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { scriptureSegments, scriptureVerseText } from "../../src/content/scripture-segments";
+import {highlightColors,type HighlightColor} from "../../src/features/scripture/highlight-colors";
 import books from "../../data/scripture-library/books.json";
 import { copyPassage, verseLabel, type VerseRow } from "../../src/content/scripture-library";
 
@@ -23,6 +24,12 @@ export function BiblePassageReader({ title, chapters, startVerse = 1, showChapte
   const [selected, setSelected] = useState<string[]>(()=>{if(!selectStartVerse)return [];const first=chapters[0];const target=first?.verses.find(([start,end,source])=>start<=startVerse&&startVerse<=end&&Boolean(scriptureVerseText(source)));return target?[`${first.id}-${target[0]}`]:[];});
   const [notice, setNotice] = useState("");
   const [manualCopy, setManualCopy] = useState("");
+  const [markerColor,setMarkerColor]=useState<HighlightColor>("yellow");
+  const [paletteOpen,setPaletteOpen]=useState(false);
+  const markerControl=useRef<HTMLDivElement>(null);
+  const paletteId=useId();
+  const markerStyle=highlightColors.find(color=>color.id===markerColor)!;
+  const [sharedColors,setSharedColors]=useState<Record<string,string>>({});
   const [participants,setParticipants]=useState<Record<string,string[]>>({});
   const highlightEpoch=useRef(0),highlightInFlight=useRef(false);
   const [highlights,setHighlights]=useState<Record<string,string>>({});
@@ -38,6 +45,7 @@ export function BiblePassageReader({ title, chapters, startVerse = 1, showChapte
        if(!alive||highlightInFlight.current||epoch!==highlightEpoch.current)return;
        setHighlights(Object.fromEntries(data.highlights.map((r:{book:number;chapter:number;verse:number;color:string})=>[`${r.book}:${r.chapter}:${r.verse}`,r.color])));
        setParticipants(Object.fromEntries((data.sharedHighlights??[]).map((r:{book:number;chapter:number;verse:number;names:string[]})=>[`${r.book}:${r.chapter}:${r.verse}`,r.names])));
+       setSharedColors(Object.fromEntries((data.sharedHighlights??[]).map((r:{book:number;chapter:number;verse:number;color?:string})=>[`${r.book}:${r.chapter}:${r.verse}`,r.color??"yellow"])));
        setHighlightReady(true);
       }).catch(()=>{if(alive)setNotice("형광펜 기록을 불러오지 못했습니다.");}).finally(()=>{loading=false;});
     };
@@ -46,13 +54,21 @@ export function BiblePassageReader({ title, chapters, startVerse = 1, showChapte
     document.addEventListener("visibilitychange",visible);const timer=readingDate?setInterval(visible,30000):null;
     return ()=>{alive=false;controller.abort();window.removeEventListener("focus",refresh);document.removeEventListener("visibilitychange",visible);if(timer)clearInterval(timer);};
   },[references,highlightEndpoint,readingDate]);
+  useEffect(()=>{
+    if(!paletteOpen)return;
+    const outside=(event:PointerEvent)=>{if(!markerControl.current?.contains(event.target as Node))setPaletteOpen(false);};
+    const escape=(event:globalThis.KeyboardEvent)=>{if(event.key==="Escape"){event.preventDefault();setPaletteOpen(false);markerControl.current?.querySelector("button")?.focus();}};
+    document.addEventListener("pointerdown",outside);document.addEventListener("keydown",escape);
+    return()=>{document.removeEventListener("pointerdown",outside);document.removeEventListener("keydown",escape);};
+  },[paletteOpen]);
   function referenceKey(part:ReaderChapter,verse:number){return `${books.find(b=>b.short===part.abbreviation)?.id}:${part.chapter}:${verse}`;}
-  async function highlight(color:string|null){
+  async function highlight(color:HighlightColor|null){
     if(highlightBusy||!highlightReady)return;
+    setPaletteOpen(false);if(color)setMarkerColor(color);
     const refs=chapters.flatMap(part=>part.verses.filter(([start])=>selected.includes(`${part.id}-${start}`)).flatMap(([first,last])=>Array.from({length:last-first+1},(_,i)=>({book:books.find(b=>b.short===part.abbreviation)!.id,chapter:part.chapter,verse:first+i}))));
     if(refs.length>400){setNotice("한 번에 400절까지 칠할 수 있습니다. 나누어 선택해 주세요.");return;}
     highlightInFlight.current=true;highlightEpoch.current++;setHighlightBusy(true);setNotice("");
-    try{const r=await fetch(readingDate?highlightEndpoint:"/api/scripture/highlights",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({verses:refs,color})});if(!r.ok)throw Error();if(readingDate){const data=await r.json();setParticipants(Object.fromEntries(data.sharedHighlights.map((r:{book:number;chapter:number;verse:number;names:string[]})=>[`${r.book}:${r.chapter}:${r.verse}`,r.names])));}setHighlights(current=>{const next={...current};for(const ref of refs){const key=`${ref.book}:${ref.chapter}:${ref.verse}`;if(color)next[key]=color;else delete next[key];}return next;});setSelected([]);setNotice("형광펜을 저장했습니다.");}catch{setNotice("형광펜을 저장하지 못했습니다. 다시 시도해 주세요.");}finally{highlightInFlight.current=false;setHighlightBusy(false);}
+    try{const r=await fetch(readingDate?highlightEndpoint:"/api/scripture/highlights",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({verses:refs,color})});if(!r.ok)throw Error();if(readingDate){const data=await r.json();setParticipants(Object.fromEntries(data.sharedHighlights.map((r:{book:number;chapter:number;verse:number;names:string[]})=>[`${r.book}:${r.chapter}:${r.verse}`,r.names])));setSharedColors(Object.fromEntries(data.sharedHighlights.map((r:{book:number;chapter:number;verse:number;color?:string})=>[`${r.book}:${r.chapter}:${r.verse}`,r.color??"yellow"])));}setHighlights(current=>{const next={...current};for(const ref of refs){const key=`${ref.book}:${ref.chapter}:${ref.verse}`;if(color)next[key]=color;else delete next[key];}return next;});if(color===null)setSelected([]);setNotice("형광펜을 저장했습니다.");}catch{setNotice("형광펜을 저장하지 못했습니다. 다시 시도해 주세요.");}finally{highlightInFlight.current=false;setHighlightBusy(false);}
   }
 
   useEffect(() => {
@@ -63,6 +79,7 @@ export function BiblePassageReader({ title, chapters, startVerse = 1, showChapte
   }, [startVerse, chapters]);
 
   function toggle(verse: string) {
+    setPaletteOpen(false);
     setSelected(current => current.includes(verse) ? current.filter(value => value !== verse) : [...current, verse]);
     setNotice("");
     setManualCopy("");
@@ -101,7 +118,7 @@ export function BiblePassageReader({ title, chapters, startVerse = 1, showChapte
         {part.verses.map(([start, end, source]) => {
           let bodyIndex = 0;
           const names=readingDate?[...new Set(Array.from({length:end-start+1},(_,i)=>participants[referenceKey(part,start+i)]??[]).flat())]:[];
-          const color=highlights[referenceKey(part,start)]??(names.length?"yellow":undefined);
+          const color=highlights[referenceKey(part,start)]??(names.length?(sharedColors[referenceKey(part,start)]??"yellow"):undefined);
           return <div className="scripture-verse-group" key={start}>
             {scriptureSegments(source).map((segment, index) => {
               if (segment.kind === "heading") return <h4 className="scripture-verse-heading" key={index}>{segment.text}</h4>;
@@ -115,7 +132,7 @@ export function BiblePassageReader({ title, chapters, startVerse = 1, showChapte
                 <span className="scripture-verse-body"><span className="scripture-verse-mark" data-highlight={color}>{segment.text}</span></span>
               </button>;
             })}
-            {names.length>0&&scriptureVerseText(source)&&<p className="reading-highlight-names" aria-label="하이라이트한 분들">{names.map((name,index)=><span key={index}>{name}</span>)}</p>}
+            {names.length>0&&scriptureVerseText(source)&&<p className="reading-highlight-names" data-highlight={color} aria-label="하이라이트한 분들">{names.map((name,index)=><span key={index}>{name}</span>)}</p>}
           </div>;
         })}
       </section>)}
@@ -127,10 +144,13 @@ export function BiblePassageReader({ title, chapters, startVerse = 1, showChapte
       </label>}
       <div className="scripture-copy-actions" role="toolbar" aria-label="선택한 구절 도구">
         <span className="scripture-selection-count" aria-label={`${selected.length}개 구절 선택`}>{selected.length}개</span>
-        <button type="button" className="scripture-clear-selection" disabled={highlightBusy} onClick={() => { setSelected([]); setNotice(""); setManualCopy(""); }}>선택 해제</button>
-        <button type="button" className="scripture-tool-icon scripture-marker" aria-label="형광펜 칠하기" title="형광펜 칠하기" disabled={highlightBusy||!highlightReady} onClick={()=>void highlight("yellow")}>
-          <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><g transform="rotate(38 12 12)"><rect x="7" y="2" width="10" height="11" rx="2"/><path d="M7 6h10M8 13l1 4h6l1-4"/><path d="M9 17v5h3l3-5z" fill="#e6bd38"/></g></svg>
-        </button>
+        <button type="button" className="scripture-clear-selection" disabled={highlightBusy} onClick={() => { setSelected([]); setPaletteOpen(false); setNotice(""); setManualCopy(""); }}>선택 해제</button>
+        <div className="scripture-marker-control" ref={markerControl}>
+          <button type="button" className="scripture-tool-icon scripture-marker" aria-label="형광펜 칠하기" title="형광펜 칠하기" aria-expanded={paletteOpen} aria-controls={paletteId} data-color={markerColor} style={{color:markerStyle.ink}} disabled={highlightBusy||!highlightReady} onClick={()=>setPaletteOpen(open=>!open)}>
+            <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><g transform="rotate(38 12 12)"><rect x="7" y="2" width="10" height="11" rx="2" fill={markerStyle.fill}/><path d="M7 6h10M8 13l1 4h6l1-4"/><path d="M9 17v5h3l3-5z" fill="currentColor"/></g></svg>
+          </button>
+          {paletteOpen&&<div id={paletteId} className="scripture-highlight-palette" role="group" aria-label="형광펜 색상">{highlightColors.map(color=><button key={color.id} type="button" className="scripture-color-choice" aria-label={color.label+" 형광펜"} title={color.label} aria-pressed={markerColor===color.id} disabled={highlightBusy} onClick={()=>void highlight(color.id)} style={{color:color.ink}}><span style={{backgroundColor:color.fill}}/></button>)}</div>}
+        </div>
         <button type="button" className="scripture-tool-icon" aria-label="형광펜 지우기" title="형광펜 지우기" disabled={highlightBusy||!highlightReady} onClick={()=>void highlight(null)}>
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 3 6 6a2 2 0 0 1 0 3L11 22H5l-4-4a2 2 0 0 1 0-3L12 3a2 2 0 0 1 3 0Z"/><path d="m7 9 10 10M5 22h17"/></svg>
         </button>

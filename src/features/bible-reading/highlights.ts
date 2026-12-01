@@ -17,7 +17,7 @@ export async function getReadingHighlights(userId:string,date:string){
  const refs=readingHighlightReferences(date);
  const [highlights,sharedHighlights]=await Promise.all([
   getHighlights(userId,refs),
-  rows<{book:number;chapter:number;verse:number;names:string[]}>(getDb(),sql`select h.book,h.chapter,h.verse,array_agg(u.display_name order by u.display_name,u.id) as names
+  rows<{book:number;chapter:number;verse:number;names:string[];color:string}>(getDb(),sql`select h.book,h.chapter,h.verse,array_agg(u.display_name order by u.display_name,u.id) as names,(array_agg(h.color order by h.updated_at desc,h.user_id))[1] as color
    from prayer_app.bible_reading_highlights h join prayer_app.users u on u.id=h.user_id and u.is_active
    where h.reading_date=${date}::date group by h.book,h.chapter,h.verse order by h.book,h.chapter,h.verse`)
  ]);

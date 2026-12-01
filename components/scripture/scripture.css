@@ -200,3 +200,22 @@
 .reading-highlight-names { display:flex; flex-wrap:wrap; gap:4px 0; margin:3px 16px 15px 51px; color:#7a8383; font-size:.75rem; line-height:1.7; overflow-wrap:anywhere; }
 .reading-highlight-names::before { content:""; flex:none; width:6px; height:6px; margin:7px 7px 0 0; border-radius:50%; background:#e4c453; }
 .reading-highlight-names span+span::before { content:"·"; margin:0 6px; color:#a9b1b4; }
+
+.scripture-verse-mark[data-highlight="blue"] { background:#c6e9fa; }
+.scripture-verse-mark[data-highlight="purple"] { background:#e0d6f5; }
+.scripture-verse[aria-pressed="true"] { background:transparent; border-inline-start-color:#7aaeb8; }
+.scripture-marker-control { position:relative; display:grid; place-items:center; min-width:0; }
+.scripture-copy-actions .scripture-marker { background:#fff; border-color:#d8ded6; }
+.scripture-highlight-palette { position:absolute; bottom:calc(100% + 14px); left:50%; transform:translateX(-50%); display:grid; grid-template-columns:repeat(5,44px); gap:5px; padding:10px; border:1px solid #d9e2e5; border-radius:15px; background:#fff; box-shadow:0 3px 12px #20343b18; }
+.scripture-highlight-palette::after { content:""; position:absolute; width:12px; height:12px; bottom:-7px; left:calc(50% - 6px); background:#fff; border-bottom:1px solid #d9e2e5; border-right:1px solid #d9e2e5; transform:rotate(45deg); }
+.scripture-copy-actions .scripture-color-choice { display:grid; place-items:center; width:44px; height:44px; min-height:44px; padding:4px; border:1.5px solid transparent; border-radius:50%; background:transparent; cursor:pointer; }
+.scripture-copy-actions .scripture-color-choice[aria-pressed="true"] { border-color:currentColor; }
+.scripture-color-choice span { display:block; width:32px; height:32px; border-radius:50%; border:1px solid #20343b12; }
+.scripture-color-choice:focus-visible { outline:2px solid #087f91; outline-offset:1px; }
+.reading-highlight-names[data-highlight="green"]::before { background:#5f9e68; }
+.reading-highlight-names[data-highlight="blue"]::before { background:#4e9abc; }
+.reading-highlight-names[data-highlight="pink"]::before { background:#be7193; }
+.reading-highlight-names[data-highlight="purple"]::before { background:#9479be; }
+
+.community-app .community-content .scripture-marker-control > .scripture-tool-icon { display:inline-flex; padding:0; flex:none; }
+.community-app .community-content .scripture-highlight-palette > .scripture-color-choice { display:grid; width:44px; height:44px; min-width:44px; min-height:44px; padding:4px; border-radius:50%; }

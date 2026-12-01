@@ -18,7 +18,7 @@ test("reading highlights show all contributors inline, keep personal history sep
   const group=page.locator(".scripture-verse-group").filter({has:page.locator("#reading-19-55-verse-22")});
   const names=group.locator(".reading-highlight-names");
   await expect(names).toContainText("성도검증");await expect(names).not.toContainText("관리검증");
-  await page.locator("#reading-19-55-verse-22").click();await page.getByRole("button",{name:"형광펜 칠하기",exact:true}).click();
+  await page.locator("#reading-19-55-verse-22").click();await page.getByRole("button",{name:"형광펜 칠하기",exact:true}).click();await page.getByRole("button",{name:"노랑 형광펜",exact:true}).click();
   await expect(names).toContainText("관리검증");await expect(names).toContainText("성도검증");await expect(names.locator("button")).toHaveCount(0);
   await page.reload();await expect(names).toContainText("관리검증");
   await page.locator("#reading-19-55-verse-22").click();await page.getByRole("button",{name:"형광펜 지우기",exact:true}).click();
