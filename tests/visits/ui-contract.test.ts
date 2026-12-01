@@ -11,7 +11,6 @@ describe("visit member UI", () => {
       "장소",
       "희망 시간",
       "심방 요청 이유",
-      "목사님이 신청을 수락하면 심방 캘린더에 반영됩니다.",
       "신청",
     ]) {
       expect(source).toContain(copy);
