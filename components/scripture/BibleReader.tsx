@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { scriptureSegments, scriptureVerseText } from "../../src/content/scripture-segments";
 import books from "../../data/scripture-library/books.json";
 import { copyPassage, verseLabel, type VerseRow } from "../../src/content/scripture-library";
@@ -16,29 +16,43 @@ export function BibleReader({ title, abbreviation, chapter, startVerse, verses, 
     chapters={[{ id: "scripture", title, abbreviation, chapter, verses }]} />;
 }
 
-export function BiblePassageReader({ title, chapters, startVerse = 1, showChapters = false, selectStartVerse = false }: {
-  title: string; chapters: ReaderChapter[]; startVerse?: number; showChapters?: boolean; selectStartVerse?: boolean;
+export function BiblePassageReader({ title, chapters, startVerse = 1, showChapters = false, selectStartVerse = false, readingDate }: {
+  title: string; chapters: ReaderChapter[]; startVerse?: number; showChapters?: boolean; selectStartVerse?: boolean; readingDate?:string;
 }) {
   const [fontSize, setFontSize] = useState(18);
   const [selected, setSelected] = useState<string[]>(()=>{if(!selectStartVerse)return [];const first=chapters[0];const target=first?.verses.find(([start,end,source])=>start<=startVerse&&startVerse<=end&&Boolean(scriptureVerseText(source)));return target?[`${first.id}-${target[0]}`]:[];});
   const [notice, setNotice] = useState("");
   const [manualCopy, setManualCopy] = useState("");
+  const [participants,setParticipants]=useState<Record<string,string[]>>({});
+  const highlightEpoch=useRef(0),highlightInFlight=useRef(false);
   const [highlights,setHighlights]=useState<Record<string,string>>({});
   const [highlightBusy,setHighlightBusy]=useState(false),[highlightReady,setHighlightReady]=useState(false);
   const references=[...new Set(chapters.map(part=>{const book=books.find(b=>b.short===part.abbreviation);return book?`${book.id}:${part.chapter}`:"";}).filter(Boolean))].join(",");
+  const highlightEndpoint=readingDate?`/api/bible-reading/highlights?date=${encodeURIComponent(readingDate)}`:`/api/scripture/highlights?references=${encodeURIComponent(references)}`;
   useEffect(()=>{
     const controller=new AbortController();let alive=true;
-    const refresh=()=>{fetch(`/api/scripture/highlights?references=${encodeURIComponent(references)}`,{cache:"no-store",signal:controller.signal}).then(async r=>{if(!r.ok)throw Error();return r.json();}).then(data=>{if(!alive)return;setHighlights(Object.fromEntries(data.highlights.map((r:{book:number;chapter:number;verse:number;color:string})=>[`${r.book}:${r.chapter}:${r.verse}`,r.color])));setHighlightReady(true);}).catch(()=>{if(alive)setNotice("형광펜 기록을 불러오지 못했습니다. 다시 열어 주세요.");});};
+    let loading=false;
+    const refresh=()=>{
+      if(loading||highlightInFlight.current)return;loading=true;const epoch=highlightEpoch.current;
+      fetch(highlightEndpoint,{cache:"no-store",signal:controller.signal}).then(async r=>{if(!r.ok)throw Error();return r.json();}).then(data=>{
+       if(!alive||highlightInFlight.current||epoch!==highlightEpoch.current)return;
+       setHighlights(Object.fromEntries(data.highlights.map((r:{book:number;chapter:number;verse:number;color:string})=>[`${r.book}:${r.chapter}:${r.verse}`,r.color])));
+       setParticipants(Object.fromEntries((data.sharedHighlights??[]).map((r:{book:number;chapter:number;verse:number;names:string[]})=>[`${r.book}:${r.chapter}:${r.verse}`,r.names])));
+       setHighlightReady(true);
+      }).catch(()=>{if(alive)setNotice("형광펜 기록을 불러오지 못했습니다.");}).finally(()=>{loading=false;});
+    };
     if(references)refresh();window.addEventListener("focus",refresh);
-    return ()=>{alive=false;controller.abort();window.removeEventListener("focus",refresh);};
-  },[references]);
+    const visible=()=>{if(document.visibilityState==="visible")refresh();};
+    document.addEventListener("visibilitychange",visible);const timer=readingDate?setInterval(visible,30000):null;
+    return ()=>{alive=false;controller.abort();window.removeEventListener("focus",refresh);document.removeEventListener("visibilitychange",visible);if(timer)clearInterval(timer);};
+  },[references,highlightEndpoint,readingDate]);
   function referenceKey(part:ReaderChapter,verse:number){return `${books.find(b=>b.short===part.abbreviation)?.id}:${part.chapter}:${verse}`;}
   async function highlight(color:string|null){
     if(highlightBusy||!highlightReady)return;
     const refs=chapters.flatMap(part=>part.verses.filter(([start])=>selected.includes(`${part.id}-${start}`)).flatMap(([first,last])=>Array.from({length:last-first+1},(_,i)=>({book:books.find(b=>b.short===part.abbreviation)!.id,chapter:part.chapter,verse:first+i}))));
     if(refs.length>400){setNotice("한 번에 400절까지 칠할 수 있습니다. 나누어 선택해 주세요.");return;}
-    setHighlightBusy(true);setNotice("");
-    try{const r=await fetch("/api/scripture/highlights",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({verses:refs,color})});if(!r.ok)throw Error();setHighlights(current=>{const next={...current};for(const ref of refs){const key=`${ref.book}:${ref.chapter}:${ref.verse}`;if(color)next[key]=color;else delete next[key];}return next;});setSelected([]);setNotice("형광펜을 저장했습니다.");}catch{setNotice("형광펜을 저장하지 못했습니다. 다시 시도해 주세요.");}finally{setHighlightBusy(false);}
+    highlightInFlight.current=true;highlightEpoch.current++;setHighlightBusy(true);setNotice("");
+    try{const r=await fetch(readingDate?highlightEndpoint:"/api/scripture/highlights",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({verses:refs,color})});if(!r.ok)throw Error();if(readingDate){const data=await r.json();setParticipants(Object.fromEntries(data.sharedHighlights.map((r:{book:number;chapter:number;verse:number;names:string[]})=>[`${r.book}:${r.chapter}:${r.verse}`,r.names])));}setHighlights(current=>{const next={...current};for(const ref of refs){const key=`${ref.book}:${ref.chapter}:${ref.verse}`;if(color)next[key]=color;else delete next[key];}return next;});setSelected([]);setNotice("형광펜을 저장했습니다.");}catch{setNotice("형광펜을 저장하지 못했습니다. 다시 시도해 주세요.");}finally{highlightInFlight.current=false;setHighlightBusy(false);}
   }
 
   useEffect(() => {
@@ -86,19 +100,22 @@ export function BiblePassageReader({ title, chapters, startVerse = 1, showChapte
         {showChapters && <h3 className="scripture-passage-heading">{part.title}</h3>}
         {part.verses.map(([start, end, source]) => {
           let bodyIndex = 0;
+          const names=readingDate?[...new Set(Array.from({length:end-start+1},(_,i)=>participants[referenceKey(part,start+i)]??[]).flat())]:[];
+          const color=highlights[referenceKey(part,start)]??(names.length?"yellow":undefined);
           return <div className="scripture-verse-group" key={start}>
             {scriptureSegments(source).map((segment, index) => {
               if (segment.kind === "heading") return <h4 className="scripture-verse-heading" key={index}>{segment.text}</h4>;
               const firstBody = bodyIndex++ === 0;
               return <button className="scripture-verse" type="button" key={index}
-                data-highlight={highlights[referenceKey(part,start)]}
+                data-highlight={color}
                 id={firstBody ? `${part.id}-verse-${start}` : `${part.id}-verse-${start}-part-${index}`}
                 aria-pressed={selected.includes(`${part.id}-${start}`)} disabled={highlightBusy}
                 onClick={() => toggle(`${part.id}-${start}`)}>
                 <span className="scripture-verse-number" aria-hidden={!firstBody}>{firstBody ? verseLabel(start,end) : ""}</span>
-                <span className="scripture-verse-body"><span className="scripture-verse-mark" data-highlight={highlights[referenceKey(part,start)]}>{segment.text}</span></span>
+                <span className="scripture-verse-body"><span className="scripture-verse-mark" data-highlight={color}>{segment.text}</span></span>
               </button>;
             })}
+            {names.length>0&&scriptureVerseText(source)&&<p className="reading-highlight-names" aria-label="하이라이트한 분들">{names.map((name,index)=><span key={index}>{name}</span>)}</p>}
           </div>;
         })}
       </section>)}
