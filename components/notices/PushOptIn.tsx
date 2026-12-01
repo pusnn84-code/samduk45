@@ -53,6 +53,6 @@ export function PushOptIn({isAdmin=false,isPastor=isAdmin}:{isAdmin?:boolean;isP
  <div className="push-actions">{phase==='enabled'?<><button type="button" className="primary-button" disabled={busy} onClick={()=>void save()}>알림 종류 저장</button><button type="button" className="text-button" disabled={busy} onClick={()=>void test()}>알림 테스트</button><button type="button" className="text-button" disabled={busy} onClick={()=>void disable()}>이 기기 알림 끄기</button></>:<button type="button" className="primary-button" disabled={busy||!prepared} onClick={()=>void enablePush()}>{busy?'설정 중…':'휴대폰 알림 켜기'}</button>}</div>
  </>}
  {message&&<p role="status">{message}</p>}
- <p className="helper-text">목회 접수 알림은 담당 목사님께만 전달됩니다. 무명 묵상과 질문은 이름을 숨기며, 비공개 본문은 알림에 표시하지 않습니다. 알림을 누르면 해당 글로 이동합니다. 기기·브라우저 설정이나 절전 상태에 따라 도착이 늦어질 수 있습니다.</p>
+ 
  </section>;
 }

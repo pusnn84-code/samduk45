@@ -251,7 +251,7 @@ export function BibleReadingPage({ today, initialDate, targetSharing, isAdmin=fa
           {todayIsPlanned && (
             <Link className="bible-reading-today" href={`/scripture/reading/${today}`}>오늘 본문 읽기</Link>
           )}
-          <p className="bible-reading-hint">통독 일정이 있는 날짜를 선택할 수 있어요.</p>
+          
           <details className="bible-reading-month-plan">
             <summary>이 달 통독표 <span>{monthPlan.length}일</span></summary>
             <table>
@@ -327,7 +327,7 @@ export function BibleReadingPage({ today, initialDate, targetSharing, isAdmin=fa
                 <textarea id="bible-reading-share" rows={5} value={draft} disabled={saving}
                   aria-describedby="bible-reading-share-hint" onChange={event => setDraftOverride(event.target.value)} placeholder="말씀을 읽으며 느낀 생각과 은혜를 편안하게 적어 주세요." />
                 <label className="bible-reading-anonymous"><input type="checkbox" checked={anonymous} disabled={saving} onChange={event => setAnonymousOverride(event.target.checked)} />무명으로 나누기</label>
-                <p className="bible-reading-hint">묵상 나눔의 이름만 무명1·무명2처럼 표시합니다. 함께 읽은 분들에는 기존처럼 이름이 표시됩니다.</p>
+                
                 <div className="bible-reading-share-actions">
                   {editingId&&<button type="button" className="bible-reading-secondary" disabled={updating} onClick={()=>{setEditingId(null);setDraftOverride("");setAnonymousOverride(false);postId.current=null;}}>수정 취소</button>}
                   <button type="submit" className="bible-reading-primary" disabled={updating||!draft.trim()}>{editingId?"수정 저장":"나눔 올리기"}</button>

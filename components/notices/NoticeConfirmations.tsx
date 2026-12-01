@@ -43,7 +43,7 @@ export function NoticeConfirmations({ noticeId, readRevision, initial }: { notic
       <h3 id="notice-confirmation-title">공지 읽음 확인</h3>
       <button type="button" className="text-button" aria-label="현황 새로고침" disabled={busy} onClick={() => void request(false)}>새로고침</button>
     </div>
-    <p className="helper-text">‘확인했습니다’ 버튼을 누른 기준으로 표시됩니다.</p>
+    
     {changed ? <div className="notice-confirmation-action" role="status"><p>공지 내용이 변경되었습니다. 다시 읽은 뒤 확인해 주세요.</p><button type="button" className="primary-button compact-button" onClick={() => window.location.reload()}>공지 다시 읽기</button></div>
       : state.canConfirm && <div className="notice-confirmation-action">
         <button type="button" className="primary-button compact-button" disabled={busy || Boolean(state.ownConfirmedAt)} onClick={() => void request(true)}>{state.ownConfirmedAt ? "확인 완료" : busy ? "기록 중…" : "확인했습니다"}</button>

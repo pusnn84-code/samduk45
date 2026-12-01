@@ -57,7 +57,7 @@ function OwnRequestCard({ request, refresh }: { request: OwnPrayerRequest; refre
     <div className="prayer-follow-up-actions">
       {!editing && <button type="button" className="text-button" disabled={busy} onClick={() => { setEditing({ content: request.content, version: request.version }); setError(""); setMessage(""); }}>수정</button>}
       {request.status !== "completed" && <button type="button" className="text-button" disabled={busy || !!editing} onClick={() => {
-        if (window.confirm("이 기도요청을 완료로 표시할까요? 관리자에게도 완료 상태가 표시됩니다.")) void update({ complete: true });
+        if (window.confirm("이 기도요청을 완료로 표시할까요?")) void update({ complete: true });
       }}>기도 완료</button>}
     </div>
     {message && <p role="status" className="success-text">{message}</p>}

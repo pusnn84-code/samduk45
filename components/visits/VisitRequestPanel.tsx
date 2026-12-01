@@ -168,10 +168,8 @@ export function VisitRequestPanel({
           />
         </label>
 
-        <p className="helper-text">항목을 입력하지 않아도 신청할 수 있습니다.</p>
-        <p className="visit-confirmation-copy">
-          {isAdmin ? "선택한 상태로 캘린더에 표시됩니다. 대기 일정은 나중에 확정할 수 있습니다." : "목사님이 신청을 수락하면 심방 캘린더에 반영됩니다."}
-        </p>
+        
+        
 
         {!dateAvailable ? (
           <p className="error-text" role="status">

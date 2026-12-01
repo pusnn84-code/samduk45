@@ -96,7 +96,7 @@ export function AdminNoticeEditor({
       <div className="section-heading">
         <div>
           <h2>{notice ? "공지 수정" : "새 공지"}</h2>
-          <p className="helper-text">발행한 새 공지는 앱 안의 공지 알림으로 표시됩니다.</p>
+          
         </div>
         {notice && (
           <button className="text-button" type="button" disabled={busy} onClick={onCancel}>새 글 작성</button>
@@ -120,7 +120,7 @@ export function AdminNoticeEditor({
             <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" disabled={busy}
               onChange={event => { const file = event.target.files?.[0]; if (file) changeImage(file); }} />
           </label>
-          <p className="helper-text">JPG·PNG·WebP 한 장, 최대 3MB. 이미지 아래 두 줄을 띄우고 내용이 표시됩니다.</p>
+          <p className="helper-text">JPG·PNG·WebP, 최대 3MB</p>
           {preview && <div className="notice-image-preview">
             {/* Authenticated and local blob URLs must bypass the public image optimizer. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -141,7 +141,7 @@ export function AdminNoticeEditor({
         </label>
         <div className="notice-deadline-editor">
           <label>마감 기한 (선택)<input type="date" value={deadline} disabled={busy} onChange={event=>setDeadline(event.target.value)}/></label>
-          <p className="helper-text">선택한 날짜가 지나면 공지 목록에 ‘완료’가 표시됩니다. 비워두면 기한 없이 게시됩니다.</p>
+          <p className="helper-text">마감일이 지나면 ‘완료’로 표시됩니다.</p>
           {deadline&&<button type="button" className="text-button" disabled={busy} onClick={()=>setDeadline("")}>기한 지우기</button>}
         </div>
         {!publishOnly&&<label className="notice-manual-completion"><input type="checkbox" checked={completedManually} disabled={busy} onChange={event=>setCompletedManually(event.target.checked)}/>수동 완료 처리</label>}

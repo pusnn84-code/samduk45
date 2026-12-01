@@ -64,7 +64,7 @@ export function QuestionsWorkspace({initialId=null}:{initialId?:string|null}={})
   catch(e){setError(errorText(e));}finally{setBusy(false);}
  }
  return <section className="questions-workspace">
-  <header className="questions-intro"><h2>질문있습니다</h2><p>신앙과 삶의 궁금한 점을 목사님과 나눠 보세요.</p><p className="questions-privacy">무명 · 비공개 대화입니다. 작성자와 담당 목사님만 볼 수 있습니다.</p></header>
+  <header className="questions-intro"><h2>질문있습니다</h2></header>
   {error&&<p role="alert" className="questions-error">{error}</p>}
   {selected?<>
    <button type="button" className="questions-secondary" onClick={()=>open(null)}>대화 목록</button>
@@ -77,12 +77,12 @@ export function QuestionsWorkspace({initialId=null}:{initialId?:string|null}={})
   </>:compose?<form className="questions-compose" onSubmit={sendQuestion}>
    <label htmlFor="question-title">제목</label><input id="question-title" value={title} onChange={e=>setTitle(e.target.value)} required maxLength={100} disabled={busy}/>
    <label htmlFor="question-content">나누고 싶은 이야기</label><textarea id="question-content" value={content} onChange={e=>setContent(e.target.value)} required maxLength={5000} rows={9} disabled={busy}/>
-   <p className="questions-hint">목사님에게도 작성자 이름이 표시되지 않습니다. 내용에 이름을 적으면 전달됩니다.</p>
+   
    <div className="questions-actions"><button type="button" className="questions-secondary" disabled={busy} onClick={()=>{setCompose(false);setError('');}}>취소</button><button className="questions-primary" disabled={busy||!title.trim()||!content.trim()}>{busy?'보내는 중…':'목사님께 보내기'}</button></div>
   </form>:<>
    <div className="questions-toolbar"><h3>{list?.pastor?'받은 질문':'나의 대화'}</h3>{list&&!list.pastor&&<button className="questions-primary" type="button" onClick={()=>{setCompose(true);setError('');}}>질문하기</button>}</div>
    {loading&&!list&&<p role="status">질문 목록을 불러오는 중입니다.</p>}
-   {list?.items.length===0&&<div className="questions-empty">{list.pastor?'아직 받은 질문이 없습니다.':'아직 나눈 대화가 없습니다. 편안하게 질문해 주세요.'}</div>}
+   {list?.items.length===0&&<div className="questions-empty">{list.pastor?'아직 받은 질문이 없습니다.':'아직 나눈 대화가 없습니다.'}</div>}
    <ul className="questions-list">{list?.items.map(item=><li key={item.id}><button type="button" onClick={()=>open(item.id)}><span><strong>{item.title}</strong>{item.unread&&<span className="questions-new" aria-label="읽지 않은 새 대화">N</span>}</span><span className="questions-meta">{item.waiting?'답변 대기':'목사님 답변'} · {date(item.updatedAt)}</span></button></li>)}</ul>
    <div className="questions-pagination">{page>0&&<button className="questions-secondary" type="button" onClick={()=>setPage(p=>p-1)}>이전</button>}{list?.hasMore&&<button className="questions-secondary" type="button" onClick={()=>setPage(p=>p+1)}>다음</button>}</div>
   </>}
