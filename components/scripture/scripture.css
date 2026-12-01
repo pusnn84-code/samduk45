@@ -194,3 +194,5 @@
 .scripture-sections:has(.scripture-funeral-section) .scripture-section-arrow { position:static; margin-left:auto; }
 .scripture-sections:has(.scripture-funeral-section) .scripture-section-copy { gap:6px; }
 @media(min-width:700px) { .scripture-sections:has(.scripture-funeral-section) { grid-template-columns:repeat(3,minmax(0,1fr)); } .scripture-sections:has(.scripture-funeral-section) a { flex-direction:column; align-items:flex-start; min-height:220px; } .scripture-sections:has(.scripture-funeral-section) .scripture-section-arrow { position:absolute; } }
+
+.scripture-hymns .funeral-hymn-reference { display:block; margin-top:3px; color:#738189; font-size:.75rem; font-weight:400; }

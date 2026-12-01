@@ -14,11 +14,13 @@ describe("funeral hymn booklet",()=>{
   }
   for(const id of ["008","011","027"])expect(findFuneralHymn(id)?.files).toHaveLength(2);
  });
- it("searches by number or spaced title, and keeps old-edition numbers distinct",()=>{
-  expect(findFuneralHymns("175장").map(h=>h.id)).toEqual(["001"]);
-  expect(findFuneralHymns("우리다시 만날").map(h=>h.number)).toEqual([222]);
-  expect(findFuneralHymns("통 467장")[0]).toMatchObject({id:"044",number:null,title:"내게로 와서 쉬어라"});
-  expect(findFuneralHymns("친애한")[0]).toMatchObject({id:"020",label:"통 294장"});
+ it("searches by booklet number and preserves the original hymnal reference",()=>{
+  expect(findFuneralHymns("1번").map(h=>h.id)).toEqual(["001"]);
+  expect(findFuneralHymns("우리다시 만날").map(h=>h.number)).toEqual([3]);
+  expect(findFuneralHymns("44")[0]).toMatchObject({id:"044",number:44,hymnNumber:null,referenceLabel:"통일찬송가 467장",title:"내게로 와서 쉬어라"});
+  expect(findFuneralHymns("175")).toEqual([]);
+  expect(funeralHymns.map(h=>h.number)).toEqual(Array.from({length:70},(_,i)=>i+1));
+  expect(findFuneralHymns("친애한")[0]).toMatchObject({id:"020",label:"20번",referenceLabel:"통일찬송가 294장"});
   expect(findFuneralHymns("시온성")[0]?.id).toBe("070");
   expect(findFuneralHymns("존재하지않는제목")).toEqual([]);
   expect(findFuneralHymn("../001")).toBeUndefined();
