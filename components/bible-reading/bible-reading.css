@@ -115,7 +115,8 @@
 .bible-reading-dates button:disabled:not([aria-pressed="true"]) { background: #f4f4f0; color: #66665b; }
 .bible-reading button:not(:disabled):hover { box-shadow: 0 0 0 1px #087ba8; }
 .bible-reading-today, .bible-reading-secondary { padding: 8px 12px; font-size: .875rem !important; }
-.bible-reading-today { margin-top: 14px; }
+.bible-reading-today { display: inline-flex; align-items: center; min-height: 44px; margin-top: 14px; font: inherit; text-decoration: none; }
+.bible-reading-today:focus-visible { outline: 2px solid #087ba8; outline-offset: 2px; }
 .bible-reading .bible-reading-hint { margin-top: 10px; color: #595950; font-size: .875rem; }
 .bible-reading-month-plan {
   margin-top: 14px;

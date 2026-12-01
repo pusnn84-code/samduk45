@@ -249,10 +249,7 @@ export function BibleReadingPage({ today, initialDate, targetSharing, isAdmin=fa
             })}
           </div>
           {todayIsPlanned && (
-            <button className="bible-reading-today" type="button" disabled={saving || date === today} onClick={() => {
-              setMonth(monthIndex(today));
-              chooseDate(today);
-            }}>오늘 일정 보기</button>
+            <Link className="bible-reading-today" href={`/scripture/reading/${today}`}>오늘 본문 읽기</Link>
           )}
           <p className="bible-reading-hint">통독 일정이 있는 날짜를 선택할 수 있어요.</p>
           <details className="bible-reading-month-plan">
