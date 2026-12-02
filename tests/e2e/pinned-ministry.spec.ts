@@ -1,5 +1,6 @@
 import {expect,test} from "@playwright/test";
 import {login,expectNoOverflow} from "./helpers";
+test.use({serviceWorkers:"block"});
 test("2027 ministry plan remains pinned above notices and replaces the separate menu",async({page})=>{
  test.skip(process.env.E2E_DATABASE_READY!=="1","Requires disposable CI DB");
  await page.setViewportSize({width:360,height:800});await login(page);
@@ -9,6 +10,14 @@ test("2027 ministry plan remains pinned above notices and replaces the separate 
  await page.goto("/notices");
  const pinned=page.locator(".notice-list").getByRole("link").first();
  await expect(pinned).toHaveText(/고정.*2027 사역안내/);
+ for(const width of [320,390,430,800]){
+  await page.setViewportSize({width,height:844});
+  const title=await pinned.locator(".notice-title-line").boundingBox(),arrow=await pinned.locator(".notice-pinned-arrow").boundingBox();
+  expect(title).not.toBeNull();expect(arrow).not.toBeNull();
+  expect(Math.abs((title!.y+title!.height/2)-(arrow!.y+arrow!.height/2))).toBeLessThan(2);
+  expect(arrow!.x).toBeGreaterThanOrEqual(title!.x+title!.width);
+  await expectNoOverflow(page);
+ }
  await pinned.click();
  await expect(page).toHaveURL(/\/notices\/ministry-plan$/);
  await expect(page.getByRole("heading",{name:"2027 사역안내",exact:true})).toBeVisible();
