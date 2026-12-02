@@ -15,6 +15,8 @@ test("supplemental hymnal menu, protected scores, search and navigation",async({
  const score=page.getByRole("region",{name:"1번 · 가시관 머리에 쓰신 악보"});
  await expect.poll(()=>score.locator("img").evaluate(el=>(el as HTMLImageElement).naturalWidth)).toBeGreaterThan(1000);
  await expect(page.getByRole("button",{name:"이전 곡",exact:true})).toBeDisabled();
+ await expect(page.getByRole("group",{name:"악보 확대",exact:true})).toHaveCount(0);
+ await expect(page.getByRole("button",{name:/^(화면 맞춤|150%|200%)$/})).toHaveCount(0);
  await expectNoOverflow(page);
  await page.getByRole("link",{name:"다음 곡 · 2번 감사해"}).click();
  const continuation=page.getByRole("region",{name:"2번 · 감사해 악보"});

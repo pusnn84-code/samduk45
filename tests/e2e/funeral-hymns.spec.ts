@@ -12,6 +12,8 @@ test("funeral booklet search, original scores, continuation and navigation",asyn
  await search.fill("1");await page.getByRole("link",{name:"1번 신랑 되신 예수께서"}).click();
  const score=page.getByRole("region",{name:"1번 · 신랑 되신 예수께서 악보"});
  await expect.poll(()=>score.locator("img").evaluate(el=>(el as HTMLImageElement).naturalWidth)).toBeGreaterThan(500);
+ await expect(page.getByRole("group",{name:"악보 확대",exact:true})).toHaveCount(0);
+ await expect(page.getByRole("button",{name:/^(화면 맞춤|150%|200%)$/})).toHaveCount(0);
  await expectNoOverflow(page);
  await page.getByRole("link",{name:"다음 곡 · 2번 하나님의 나팔 소리"}).click();
  await expect(page.getByRole("heading",{name:"2번 · 하나님의 나팔 소리"})).toBeVisible();

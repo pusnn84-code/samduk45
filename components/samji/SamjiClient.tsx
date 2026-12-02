@@ -10,9 +10,9 @@ import './samji.css';
 type Item={id:string;date:string;title:string;updatedAt:string|null;answered:number;total:number};
 type Detail={document:SamjiDocument;record:SamjiSaved};
 function Score({number,onClose}:{number:number;onClose:()=>void}){
- const dialog=useRef<HTMLDialogElement>(null);const hymn=findHymn(number);const [zoom,setZoom]=useState(1);
+ const dialog=useRef<HTMLDialogElement>(null);const hymn=findHymn(number);
  useEffect(()=>{dialog.current?.showModal();},[]);
- return <dialog ref={dialog} className="samji-score" onCancel={onClose} onClose={onClose} aria-label={`${number}장 찬송가 악보`}><div className="samji-heading"><h3>{number}장 {hymn?.title}</h3><button type="button" className="text-button" onClick={onClose}>닫기</button></div><div className="samji-font-controls"><button type="button" aria-label="악보 작게" onClick={()=>setZoom(v=>Math.max(1,v-.25))}>−</button><button type="button" aria-label="악보 크게" onClick={()=>setZoom(v=>Math.min(3,v+.25))}>+</button></div><div className="samji-score-scroll">{hymn?.files.map(file=><Image key={file} unoptimized src={`/api/scripture/hymn-score/${file}`} alt={`${number}장 찬송가 악보`} width={1000} height={1400} style={{width:`${zoom*100}%`,maxWidth:'none',height:'auto'}}/>)??<p>악보를 찾지 못했습니다.</p>}</div></dialog>;
+ return <dialog ref={dialog} className="samji-score" onCancel={onClose} onClose={onClose} aria-label={`${number}장 찬송가 악보`}><div className="samji-heading"><h3>{number}장 {hymn?.title}</h3><button type="button" className="text-button" onClick={onClose}>닫기</button></div><div className="samji-score-scroll">{hymn?.files.map(file=><Image key={file} unoptimized src={`/api/scripture/hymn-score/${file}`} alt={`${number}장 찬송가 악보`} width={1000} height={1400} style={{width:'100%',maxWidth:'100%',height:'auto'}}/>)??<p>악보를 찾지 못했습니다.</p>}</div></dialog>;
 }
 async function copyText(text:string){
  try{if(navigator.clipboard){await navigator.clipboard.writeText(text);return true;}}catch{/* Try the browser's compatible copy command next. */}
