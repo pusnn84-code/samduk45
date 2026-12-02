@@ -4,13 +4,13 @@ import { isPhotoName } from "../../src/features/community/refinement-policy";
 import type { Attachment } from "./shared";
 import "./refinement.css";
 
-function Photo({postId,file,onOpen,eager=false}:{postId:string;file:Attachment;onOpen?:()=>void;eager?:boolean}) {
+function Photo({postId,file,onOpen,eager=false,openLabel}:{postId:string;file:Attachment;onOpen?:()=>void;eager?:boolean;openLabel?:string}) {
   const [failed,setFailed]=useState(false);
   // Authenticated, bounded and re-encoded by our image endpoint.
   // eslint-disable-next-line @next/next/no-img-element
   const photo=<img src={`/api/community/posts/${postId}/files/${file.slot}/image?sha=${file.sha256}`} alt={file.name} decoding="async" loading={eager?"eager":"lazy"} draggable={false} onError={()=>setFailed(true)}/>;
   return <div className="community-photo">{failed?<div className="helper-text" role="status">사진을 표시하지 못했습니다. <button type="button" className="secondary-button" onClick={()=>setFailed(false)}>사진 다시 불러오기</button></div>:
-    onOpen?<button type="button" className="community-photo-open" aria-label={`${file.name} 크게 보기`} onClick={onOpen}>{photo}</button>:photo
+    onOpen?<button type="button" className="community-photo-open" aria-label={openLabel??`${file.name} 크게 보기`} onClick={onOpen}>{photo}</button>:photo
   }</div>;
 }
 function usePhotoNavigation(count:number,initial=0) {
@@ -89,24 +89,22 @@ function PhotoViewer({postId,photos,initial,onClose}:{postId:string;photos:Attac
   </dialog>;
 }
 function Gallery({postId,photos}:{postId:string;photos:Attachment[]}) {
-  const nav=usePhotoNavigation(photos.length);
   const [viewerOpen,setViewerOpen]=useState(false);
+  const cover=useRef<HTMLDivElement>(null);
   const returnFocus=useRef(false);
   useEffect(()=>{
     if(viewerOpen||!returnFocus.current)return;
     returnFocus.current=false;
-    const frame=requestAnimationFrame(()=>nav.track.current?.querySelector<HTMLButtonElement>('.community-photo-slide[aria-hidden="false"] .community-photo-open')?.focus({preventScroll:true}));
+    const frame=requestAnimationFrame(()=>cover.current?.querySelector<HTMLButtonElement>(".community-photo-open")?.focus({preventScroll:true}));
     return ()=>cancelAnimationFrame(frame);
-  },[viewerOpen,nav.active,nav.track]);
-  function close(index:number){returnFocus.current=true;nav.select(index);setViewerOpen(false);}
-  return <section className="community-photos community-photo-gallery" aria-label="첨부 사진" aria-roledescription="사진 슬라이드">
-    <div className="community-photo-window">
-      <Slides postId={postId} photos={photos} nav={nav} onOpen={()=>setViewerOpen(true)}/>
-      {photos.length>1&&<span className="community-photo-counter" aria-hidden="true">{nav.active+1}/{photos.length}</span>}
+  },[viewerOpen]);
+  function close(){returnFocus.current=true;setViewerOpen(false);}
+  return <section className="community-photos community-photo-gallery community-photo-cover" aria-label="첨부 사진">
+    <div className="community-photo-window" ref={cover}>
+      <Photo postId={postId} file={photos[0]} onOpen={()=>setViewerOpen(true)} openLabel={photos.length>1?`사진 ${photos.length}장 크게 보기`:"사진 크게 보기"}/>
+      {photos.length>1&&<span className="community-photo-counter" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="13" height="13" rx="2"/><path d="M8 16v5h13V8h-5"/></svg>{photos.length}장</span>}
     </div>
-    <Controls photos={photos} nav={nav}/>
-    <span className="sr-only" role="status" aria-live="polite">{photos.length}장 중 {nav.active+1}번째 사진</span>
-    {viewerOpen&&<PhotoViewer postId={postId} photos={photos} initial={nav.active} onClose={close}/>}
+    {viewerOpen&&<PhotoViewer postId={postId} photos={photos} initial={0} onClose={close}/>}
   </section>;
 }
 export function PostPhotos({postId,files}:{postId:string;files:Attachment[]}) {

@@ -36,7 +36,10 @@ test("ten photos can be selected, published, viewed and replaced without losing 
       expect((await page.request.get(`${root}/posts/${id}/files/${file.slot}/image?sha=${file.sha256}`)).ok()).toBe(true);
       expect((await page.request.get(`${root}/posts/${id}/files/${file.slot}/chunks/0`)).ok()).toBe(true);
     }
-    const gallery=page.locator(".community-photo-gallery");
+    const cover=page.locator(".community-photo-cover:visible");
+    await expect(cover.locator("img")).toHaveCount(1);await expect(cover.locator(".community-photo-counter")).toHaveText("10장");
+    await cover.getByRole("button",{name:"사진 10장 크게 보기",exact:true}).click();
+    const gallery=page.getByRole("dialog",{name:"사진 크게 보기"});
     const dot=(index:number)=>gallery.getByRole("button",{name:`${index}번째 사진`,exact:true});
     await expect(dot(1)).toHaveAttribute("aria-current","true");
     await expect(gallery.locator(".community-photo-previous")).toBeDisabled();
@@ -47,7 +50,7 @@ test("ten photos can be selected, published, viewed and replaced without losing 
     await dot(10).click();
     await expect(dot(10)).toHaveAttribute("aria-current","true");
     await expect(gallery.locator(".community-photo-next")).toBeDisabled();
-    const track=gallery.locator(".community-photo-track");
+    const track=gallery.locator(".community-photo-viewer-track");
     await track.focus();await track.press("Home");
     await expect(dot(1)).toHaveAttribute("aria-current","true");
     await track.press("ArrowRight");
@@ -58,21 +61,18 @@ test("ten photos can be selected, published, viewed and replaced without losing 
     await page.setViewportSize({width:390,height:844});
     await expect.poll(()=>track.evaluate(el=>Math.round(el.scrollLeft/el.clientWidth))).toBe(4);
     await dot(10).click();
-    const last=page.locator(".community-photo img").last();
+    const last=gallery.locator('.community-photo-slide[aria-hidden="false"] img');
     await last.scrollIntoViewIfNeeded();
     await expect.poll(()=>last.evaluate((el:HTMLImageElement)=>el.complete&&el.naturalWidth>0)).toBe(true);
     await expectNoOverflow(page);
+    await gallery.getByRole("button",{name:"사진 닫기",exact:true}).click();
     await page.goto("/community");
-    const feedGallery=page.locator(".doran-post").filter({has:page.locator(`img[src*="/posts/${id}/"]`)}).locator(".community-photo-gallery");
-    await expect(feedGallery).toHaveCount(1);
-    await feedGallery.getByRole("button",{name:"3번째 사진",exact:true}).click();
-    await expect(feedGallery.getByRole("button",{name:"3번째 사진",exact:true})).toHaveAttribute("aria-current","true");
-    const layout=await feedGallery.evaluate(el=>{
-      const photo=el.querySelector(".community-photo-window")!.getBoundingClientRect();
-      const dots=el.querySelector(".community-photo-dots")!.getBoundingClientRect();
-      return {below:dots.top>=photo.bottom-1,contained:dots.right<=el.getBoundingClientRect().right+1};
-    });
-    expect(layout).toEqual({below:true,contained:true});
+    const feedGallery=page.locator(".doran-post:visible").filter({has:page.locator(`img[src*="/posts/${id}/"]`)}).locator(".community-photo-cover");
+    await expect(feedGallery).toHaveCount(1);await expect(feedGallery.locator("img")).toHaveCount(1);
+    await expect(feedGallery.locator(".community-photo-counter")).toHaveText("10장");await expect(feedGallery.locator(".community-photo-controls")).toHaveCount(0);
+    await feedGallery.getByRole("button",{name:"사진 10장 크게 보기",exact:true}).click();
+    await gallery.getByRole("button",{name:"3번째 사진",exact:true}).click();await expect(gallery.getByRole("status")).toHaveText("3 / 10");
+    await gallery.getByRole("button",{name:"사진 닫기",exact:true}).click();await expect(feedGallery.locator("img")).toHaveCount(1);
     await expectNoOverflow(page);
     await page.goto(`/community?post=${id}`);
     const retainedHashes=saved.files.slice(2).map((f:{sha256:string})=>f.sha256);

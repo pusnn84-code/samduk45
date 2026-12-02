@@ -59,3 +59,10 @@
 .community-photo-viewer .community-photo-dots button span { background:#69747b; }
 .community-photo-viewer .community-photo-dots button[aria-current="true"] span { background:#fff; }
 .community-photo-viewer button:focus-visible, .community-photo-viewer-track:focus-visible { outline:2px solid #fff; outline-offset:-3px; }
+
+/* The post shows only the first photo; full-screen navigation stays inside the dialog. */
+.community-photo-cover > .community-photo-window .community-photo { display:block; width:100%; height:auto; }
+.community .community-photo-cover > .community-photo-window .community-photo-open { display:block; width:100%; height:auto; min-height:0; padding:0; }
+.community-photo-cover > .community-photo-window .community-photo img { display:block; width:100%; height:auto; max-height:none; object-fit:contain; border-radius:0; }
+.community-photo-cover > .community-photo-window .community-photo-counter { display:inline-flex; align-items:center; gap:5px; }
+.community-photo-cover > .community-photo-window .community-photo-counter svg { flex:none; }
