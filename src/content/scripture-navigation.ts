@@ -1,3 +1,5 @@
+import {getBibleReadingDay,readingCycle} from "./bible-reading-plan";
+import {getBibleReadingChapters} from "./bible-reading-links";
 import {bibleBooks,hymns} from "./scripture-library";
 export type ScriptureDestination={href:string;label:string};
 export type ScriptureNeighbors={previous:ScriptureDestination|null;next:ScriptureDestination|null};
@@ -17,4 +19,11 @@ export function hymnNeighbors(number:number):ScriptureNeighbors{
 export function readingNeighbors(neighbors:ScriptureNeighbors,date:string):ScriptureNeighbors{
  const context=(item:ScriptureDestination|null)=>item?{...item,href:item.href+'?'+new URLSearchParams({readingDate:date})}:null;
  return {previous:context(neighbors.previous),next:context(neighbors.next)};
+}
+
+// Keep public reading highlights scoped to the displayed chapter and reading cycle.
+export function readingHighlightDate(book:number,chapter:number,date:string):string|undefined{
+ if(!getBibleReadingDay(date))return undefined;
+ const days=readingCycle(date).filter(day=>getBibleReadingChapters(day.passage).some(ref=>ref.book===book&&ref.chapter===chapter));
+ return days.find(day=>day.date===date)?.date??days[0]?.date;
 }

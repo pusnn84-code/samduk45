@@ -1,0 +1,41 @@
+import {expect,test} from "@playwright/test";
+import {login,expectNoOverflow} from "./helpers";
+test.use({serviceWorkers:"block"});
+test("Psalm 57 names survive next-chapter navigation and stay private in the plain Bible",async({page,browser})=>{
+ test.skip(process.env.E2E_DATABASE_READY!=="1","Disposable CI database required");
+ const db=new URL(process.env.DATABASE_URL!);
+ if(process.env.CI!=="true"||!["localhost","127.0.0.1"].includes(db.hostname)||db.pathname!=="/prayer_e2e")throw Error("DISPOSABLE_CI_DATABASE_REQUIRED");
+ const url="/api/bible-reading/highlights?date=2026-12-03",verse={book:19,chapter:57,verse:7};
+ const other=await browser.newContext({ignoreHTTPSErrors:true,serviceWorkers:"block",viewport:{width:390,height:844}});
+ const member=await other.newPage();
+ await page.setViewportSize({width:390,height:844});
+ try{
+  await login(page,"admin");await login(member);
+  await page.goto("/scripture/reading/2026-12-02");
+  await page.getByRole("link",{name:"다음 장 · 시편 57장",exact:true}).click();
+  await expect(page).toHaveURL(/\/scripture\/bible\/19\/57\?readingDate=2026-12-02$/);
+  await page.locator("#scripture-verse-7:visible").click();
+  await expect(page.getByRole("button",{name:"형광펜 칠하기",exact:true})).toBeEnabled();
+  await page.getByRole("button",{name:"형광펜 칠하기",exact:true}).click();
+  const saved=page.waitForResponse(r=>r.url().includes(url)&&r.request().method()==="PUT");
+  await page.getByRole("button",{name:"초록 형광펜",exact:true}).click();
+  expect((await saved).status()).toBe(200);
+  const group=page.locator(".scripture-verse-group").filter({has:page.locator("#scripture-verse-7:visible")});
+  await expect(group.locator(".reading-highlight-names")).toContainText("관리검증");
+  await page.reload();await expect(group.locator(".reading-highlight-names")).toContainText("관리검증");
+  await expect(page.getByRole("link",{name:"통독표로 돌아가 완료 체크하기 ›",exact:true})).toHaveAttribute("href","/bible-reading?date=2026-12-02");
+  await member.goto("/scripture/reading/2026-12-03");
+  const shared=member.locator(".scripture-verse-group").filter({has:member.locator("#reading-19-57-verse-7:visible")});
+  await expect(shared.locator(".reading-highlight-names")).toContainText("관리검증");
+  await expect(shared.locator(".scripture-verse-mark")).toHaveAttribute("data-highlight","green");
+  await page.goto("/scripture/reading/2026-12-03");
+  await expect(page.locator(".reading-highlight-names:visible")).toContainText(["관리검증"]);
+  await page.goto("/scripture/bible/19/57");
+  await expect(page.locator(".reading-highlight-names:visible")).toHaveCount(0);
+  await expect(page.locator("#scripture-verse-7:visible .scripture-verse-mark")).toHaveAttribute("data-highlight","green");
+  await member.goto("/scripture/bible/19/57");
+  await expect(member.locator(".reading-highlight-names:visible")).toHaveCount(0);
+  await expect(member.locator("#scripture-verse-7:visible .scripture-verse-mark")).not.toHaveAttribute("data-highlight","green");
+  await expectNoOverflow(page);
+ }finally{await page.request.put(url,{data:{verses:[verse],color:null}});await other.close();}
+});

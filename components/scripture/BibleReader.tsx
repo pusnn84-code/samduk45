@@ -10,10 +10,10 @@ export type ReaderChapter = {
   id: string; title: string; abbreviation: string; chapter: number; verses: VerseRow[];
 };
 
-export function BibleReader({ title, abbreviation, chapter, startVerse, verses, selectStartVerse = false }: {
-  title: string; abbreviation: string; chapter: number; startVerse: number; verses: VerseRow[]; selectStartVerse?: boolean;
+export function BibleReader({ title, abbreviation, chapter, startVerse, verses, selectStartVerse = false, readingDate }: {
+  title: string; abbreviation: string; chapter: number; startVerse: number; verses: VerseRow[]; selectStartVerse?: boolean; readingDate?: string;
 }) {
-  return <BiblePassageReader title={title} startVerse={startVerse} selectStartVerse={selectStartVerse}
+  return <BiblePassageReader title={title} startVerse={startVerse} selectStartVerse={selectStartVerse} readingDate={readingDate}
     chapters={[{ id: "scripture", title, abbreviation, chapter, verses }]} />;
 }
 
