@@ -293,7 +293,7 @@ export function BibleReadingPage({ today, initialDate, targetSharing, isAdmin=fa
                 disabled={updating}
                 onClick={() => void save({ completed: !reading.completed }, reading.completed ? "완료 체크를 해제했습니다." : "통독 완료를 기록했습니다.")}
               >
-                {reading.completed ? "✓ 읽기 완료 · 체크 해제" : "읽기 완료 체크"}
+                {reading.completed ? "✓ 읽기 완료" : "읽기 완료 체크"}
               </button>
             </>}
             </div>
