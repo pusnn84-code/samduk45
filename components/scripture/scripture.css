@@ -222,3 +222,7 @@
 
 .scripture-marker-control { align-self:stretch; }
 .scripture-copy-actions .scripture-marker-control .scripture-marker { height:100%; }
+
+.scripture-sections .scripture-supplemental-section .scripture-section-icon { color:#397883; background:#eaf3f5; }
+@media(min-width:700px) { .scripture-sections:has(.scripture-supplemental-section) { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+
