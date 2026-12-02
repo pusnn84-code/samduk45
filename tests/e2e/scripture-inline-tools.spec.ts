@@ -18,15 +18,19 @@ test("headings are not selectable, text-only highlights and four actions fit one
  const markBefore=verse.locator(".scripture-verse-mark");expect(await markBefore.evaluate(el=>getComputedStyle(el).boxShadow)).toBe("none");
  for(const button of ["형광펜 칠하기","형광펜 지우기"]){const bounds=await toolbar.getByRole("button",{name:button,exact:true}).locator("svg").boundingBox();expect(bounds?.width).toBeGreaterThanOrEqual(32);expect(bounds?.height).toBeGreaterThanOrEqual(32);}
  const marker=toolbar.getByRole("button",{name:"형광펜 칠하기",exact:true});await expect(marker).toBeEnabled();
- const saved=page.waitForResponse(r=>r.url().endsWith("/api/scripture/highlights")&&r.request().method()==="PUT");await marker.click();await page.getByRole("button",{name:"노랑 형광펜",exact:true}).click();expect((await saved).status()).toBe(200);
+ const saved=page.waitForResponse(r=>r.url().endsWith("/api/scripture/highlights")&&r.request().method()==="PUT");await marker.click();expect((await saved).status()).toBe(200);
  try{
   const mark=verse.locator('.scripture-verse-mark[data-highlight="yellow"]');await expect(mark).toBeVisible();
   expect(await verse.evaluate(el=>getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
   expect(await heading.evaluate(el=>getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
   const fragments=await mark.evaluate(el=>({display:getComputedStyle(el).display,lines:el.getClientRects().length}));expect(fragments.display).toBe("inline");expect(fragments.lines).toBeGreaterThan(1);
   await page.evaluate(()=>Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:async(text:string)=>{Reflect.set(window,"scriptureCopied",text);}}}));
+  await expect(verse).toHaveAttribute("aria-pressed","false");
+  await verse.click();
   await toolbar.getByRole("button",{name:"복사하기",exact:true}).click();
   const copied=await page.evaluate(()=>Reflect.get(window,"scriptureCopied") as string);expect(copied).not.toContain("인치심을 받은");expect(copied).toMatch(/\(계 7:1\)$/);
+  await expect(verse).toHaveAttribute("aria-pressed","false");
+  await verse.click();
   const erased=page.waitForResponse(r=>r.url().endsWith("/api/scripture/highlights")&&r.request().method()==="PUT");await toolbar.getByRole("button",{name:"형광펜 지우기",exact:true}).click();expect((await erased).status()).toBe(200);await expect(verse.locator(".scripture-verse-mark")).not.toHaveAttribute("data-highlight");
  }finally{await page.request.put("/api/scripture/highlights",{data:{verses:[{book:66,chapter:7,verse:1}],color:null}});}
 });

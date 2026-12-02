@@ -16,9 +16,8 @@ test("Psalm 57 names survive next-chapter navigation and stay private in the pla
   await expect(page).toHaveURL(/\/scripture\/bible\/19\/57\?readingDate=2026-12-02$/);
   await page.locator("#scripture-verse-7:visible").click();
   await expect(page.getByRole("button",{name:"형광펜 칠하기",exact:true})).toBeEnabled();
-  await page.getByRole("button",{name:"형광펜 칠하기",exact:true}).click();
   const saved=page.waitForResponse(r=>r.url().includes(url)&&r.request().method()==="PUT");
-  await page.getByRole("button",{name:"초록 형광펜",exact:true}).click();
+  await page.getByRole("button",{name:"형광펜 칠하기",exact:true}).click();
   expect((await saved).status()).toBe(200);
   const group=page.locator(".scripture-verse-group").filter({has:page.locator("#scripture-verse-7:visible")});
   await expect(group.locator(".reading-highlight-names")).toContainText("관리검증");
@@ -27,15 +26,15 @@ test("Psalm 57 names survive next-chapter navigation and stay private in the pla
   await member.goto("/scripture/reading/2026-12-03");
   const shared=member.locator(".scripture-verse-group").filter({has:member.locator("#reading-19-57-verse-7:visible")});
   await expect(shared.locator(".reading-highlight-names")).toContainText("관리검증");
-  await expect(shared.locator(".scripture-verse-mark")).toHaveAttribute("data-highlight","green");
+  await expect(shared.locator(".scripture-verse-mark")).toHaveAttribute("data-highlight","yellow");
   await page.goto("/scripture/reading/2026-12-03");
   await expect(page.locator(".reading-highlight-names:visible")).toContainText(["관리검증"]);
   await page.goto("/scripture/bible/19/57");
   await expect(page.locator(".reading-highlight-names:visible")).toHaveCount(0);
-  await expect(page.locator("#scripture-verse-7:visible .scripture-verse-mark")).toHaveAttribute("data-highlight","green");
+  await expect(page.locator("#scripture-verse-7:visible .scripture-verse-mark")).toHaveAttribute("data-highlight","yellow");
   await member.goto("/scripture/bible/19/57");
   await expect(member.locator(".reading-highlight-names:visible")).toHaveCount(0);
-  await expect(member.locator("#scripture-verse-7:visible .scripture-verse-mark")).not.toHaveAttribute("data-highlight","green");
+  await expect(member.locator("#scripture-verse-7:visible .scripture-verse-mark")).not.toHaveAttribute("data-highlight","yellow");
   await expectNoOverflow(page);
  }finally{await page.request.put(url,{data:{verses:[verse],color:null}});await other.close();}
 });

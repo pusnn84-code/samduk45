@@ -159,7 +159,7 @@
 .scripture-verse { background: transparent; }
 .scripture-verse-body { min-width: 0; }
 .scripture-verse-mark { padding: .025em .045em; -webkit-box-decoration-break: clone; box-decoration-break: clone; border-radius: .025em; }
-.scripture-verse-mark[data-highlight="yellow"] { background: #fff1b0; }
+.scripture-verse-mark[data-highlight="yellow"] { background: #faf5db; }
 .scripture-verse-mark[data-highlight="green"] { background: #d9f2cf; }
 .scripture-verse-mark[data-highlight="pink"] { background: #fbdbe8; }
 .scripture-verse[aria-pressed="true"] .scripture-verse-number { color: #087f91; }
@@ -226,3 +226,6 @@
 .scripture-sections .scripture-supplemental-section .scripture-section-icon { color:#397883; background:#eaf3f5; }
 @media(min-width:700px) { .scripture-sections:has(.scripture-supplemental-section) { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 
+
+/* Inline fragments keep the highlight behind glyphs, including wrapped lines. */
+.community-app .community-content .scripture-verse-body .scripture-verse-mark { display:inline; padding:0; border-radius:0; -webkit-box-decoration-break:clone; box-decoration-break:clone; text-decoration:none; }
