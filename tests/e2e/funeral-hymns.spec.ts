@@ -6,7 +6,7 @@ test("funeral booklet search, original scores, continuation and navigation",asyn
  await page.setViewportSize({width:390,height:844});
  expect((await page.request.get("/api/scripture/funeral-hymn-score/001-1")).status()).toBe(401);
  await login(page);await page.goto("/scripture");
- await page.getByRole("link",{name:"장례찬송가 장례예배 찬송 · 악보 보기"}).click();
+ await page.getByRole("link",{name:"장례찬송가",exact:true}).click();
  await expect(page.getByRole("heading",{name:"장례찬송가",exact:true})).toBeVisible();
  const search=page.getByRole("searchbox",{name:"장례찬송가 검색"});
  await search.fill("1");await page.getByRole("link",{name:"1번 신랑 되신 예수께서"}).click();

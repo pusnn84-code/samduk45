@@ -8,7 +8,7 @@ test("supplemental hymnal menu, protected scores, search and navigation",async({
  await login(page);await page.goto("/scripture");
  const menu=page.getByRole("navigation",{name:"성경 찬송가 메뉴"});
  await expect(menu.locator("strong")).toHaveText(["성경","찬송가","보조찬송가","장례찬송가"]);
- await page.getByRole("link",{name:"보조찬송가 번호·제목 검색 · 악보 보기"}).click();
+ await page.getByRole("link",{name:"보조찬송가",exact:true}).click();
  const search=page.getByRole("searchbox",{name:"보조찬송가 검색"});
  await expect(page.locator(".scripture-hymns li:visible")).toHaveCount(233);
  await search.fill("1");await page.getByRole("link",{name:"1번 가시관 머리에 쓰신"}).click();
