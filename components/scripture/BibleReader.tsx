@@ -93,7 +93,6 @@ export function BiblePassageReader({ title, chapters, startVerse = 1, showChapte
           <button type="button" aria-label="글자 크게" disabled={fontSize >= 26} onClick={() => setFontSize(size => size + 2)}>+</button>
         </div>
       </div>
-      <p className="scripture-hint">복사할 절을 하나씩 눌러 선택하세요.</p>
       {showChapters && <nav className="scripture-passage-chapters" aria-label="오늘 분량의 장 선택">
         {chapters.map(part => <a key={part.id} href={`#${part.id}`}>{part.title}</a>)}
       </nav>}
