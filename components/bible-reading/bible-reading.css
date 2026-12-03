@@ -218,7 +218,7 @@
 .bible-reading .sharing-empathy:not(:disabled):hover { box-shadow:none; }
 .sharing-empathy:not(:disabled):hover .sharing-empathy-pill { border-color:#c8749a; }
 
-.bible-reading-share-form textarea{width:100%;min-width:0;min-height:140px;padding:12px;border:1px solid #d8dcd2;border-radius:12px;background:white;color:inherit;font:inherit;font-size:16px;line-height:1.8;resize:vertical}.bible-reading-lines p{white-space:pre-wrap;overflow-wrap:anywhere}.meditation-line-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}.meditation-line-actions>.bible-reading-secondary{min-height:40px;padding:6px 12px}
+.bible-reading-share-form textarea{width:100%;min-width:0;min-height:140px;padding:12px;border:1px solid #d8dcd2;border-radius:12px;background:white;color:inherit;font:inherit;font-size:16px;line-height:1.5;resize:vertical}.bible-reading-lines p{white-space:pre-wrap;overflow-wrap:anywhere}.meditation-line-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}.meditation-line-actions>.bible-reading-secondary{min-height:40px;padding:6px 12px}
 
 .meditation-comments{padding-top:12px}.meditation-comments ul{padding:0;list-style:none}.meditation-comments li{background:#f6f8f8;padding:12px;margin:8px 0;border-radius:12px}.meditation-comments p{white-space:pre-wrap;overflow-wrap:anywhere}.meditation-comments form{display:grid;gap:8px}.meditation-comments label{display:grid;gap:6px}.meditation-comments textarea{box-sizing:border-box;width:100%;font:inherit;padding:10px;border:1px solid #ccd5d8;border-radius:10px}
 
@@ -245,3 +245,8 @@
 .meditation-edit-actions { display:flex; justify-content:flex-end; align-items:center; gap:8px; }
 
 .bible-reading-lines li[data-notification-target=true]{outline:2px solid #147f9f;outline-offset:4px;scroll-margin:90px}
+
+/* Keep meditation posts, replies and their input fields comfortably compact. */
+.bible-reading .bible-reading-lines > li > p,
+.bible-reading .meditation-comments li > p,
+.bible-reading .meditation-comments textarea { line-height:1.5; }
