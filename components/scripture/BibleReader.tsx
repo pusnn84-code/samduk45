@@ -87,16 +87,12 @@ export function BiblePassageReader({ title, chapters, startVerse = 1, showChapte
     <header>
       <h2>{title}</h2>
       <div className="scripture-reader-controls">
-        <span>개역개정</span>
         <div role="group" aria-label="본문 글자 크기">
           <button type="button" aria-label="글자 작게" disabled={fontSize <= 16} onClick={() => setFontSize(size => size - 2)}>−</button>
           <button type="button" aria-label="글자 크게" disabled={fontSize >= 26} onClick={() => setFontSize(size => size + 2)}>+</button>
         </div>
       </div>
-      <p className="scripture-hint">복사할 절을 하나씩 눌러 선택하세요.</p>
-      {showChapters && <nav className="scripture-passage-chapters" aria-label="오늘 분량의 장 선택">
-        {chapters.map(part => <a key={part.id} href={`#${part.id}`}>{part.title}</a>)}
-      </nav>}
+
     </header>
     <div className="scripture-verses" style={{ fontSize: `${fontSize / 16}rem` }}>
       {chapters.map(part => <section key={part.id} id={part.id} aria-label={part.title}>
