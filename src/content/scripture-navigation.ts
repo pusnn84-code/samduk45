@@ -6,7 +6,7 @@ export type ScriptureNeighbors={previous:ScriptureDestination|null;next:Scriptur
 export function chapterNeighbors(bookId:number,chapter:number):ScriptureNeighbors{
  const index=bibleBooks.findIndex(book=>book.id===bookId),book=bibleBooks[index];
  if(!book||!Number.isInteger(chapter)||chapter<1||chapter>book.chapters.length)return {previous:null,next:null};
- const destination=(id:number,n:number):ScriptureDestination=>({href:`/scripture/bible/${id}/${n}`,label:`${bibleBooks.find(book=>book.id===id)!.name} ${n}장`});
+ const destination=(id:number,n:number):ScriptureDestination=>({href:`/scripture/bible/${id}/${n}`,label:`${bibleBooks.find(book=>book.id===id)!.name} ${n}${id===19?"편":"장"}`});
  const before=bibleBooks[index-1],after=bibleBooks[index+1];
  return {previous:chapter>1?destination(book.id,chapter-1):before?destination(before.id,before.chapters.length):null,next:chapter<book.chapters.length?destination(book.id,chapter+1):after?destination(after.id,1):null};
 }

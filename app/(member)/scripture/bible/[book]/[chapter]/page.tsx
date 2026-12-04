@@ -30,9 +30,9 @@ export default async function BibleChapterPage({ params, searchParams }: {
   return <>
     <Link className="scripture-back" href="/scripture/bible">‹ 성경 목차</Link>
     {!hasVerse && <p className="scripture-hint">{startVerse}절은 제공된 본문에 없습니다.</p>}
-    <BibleReader key={`${book.id}-${chapter}-${startVerse}-${highlightDate??"personal"}`} title={`${book.name} ${chapter}장`} abbreviation={book.short}
+    <BibleReader key={`${book.id}-${chapter}-${startVerse}-${highlightDate??"personal"}`} title={`${book.name} ${chapter}${book.id===19?"편":"장"}`} abbreviation={book.short}
       chapter={chapter} startVerse={startVerse} verses={verses} readingDate={highlightDate} />
-    <ScriptureNavigation neighbors={readingDate?readingNeighbors(neighbors,readingDate):neighbors} label="성경 장 이동"/>
+    <ScriptureNavigation neighbors={readingDate?readingNeighbors(neighbors,readingDate):neighbors} label="성경 장 이동" unit={book.id===19?"편":"장"}/>
     {readingDate&&<Link className="scripture-back" href={`/bible-reading?date=${readingDate}`}>통독표로 돌아가 완료 체크하기 ›</Link>}
   </>;
 }

@@ -10,7 +10,7 @@ export function getBibleReadingChapters(passage: string) {
     if (first < 1 || last < first || last > book.chapters.length) return [];
     return Array.from({ length: last - first + 1 }, (_, index) => {
       const chapter = first + index;
-      return { book: book.id, abbreviation: book.short, chapter, label: `${book.name} ${chapter}장`,
+      return { book: book.id, abbreviation: book.short, chapter, label: `${book.name} ${chapter}${book.id===19?"편":"장"}`,
         href: `/scripture/bible/${book.id}/${chapter}` };
     });
   });

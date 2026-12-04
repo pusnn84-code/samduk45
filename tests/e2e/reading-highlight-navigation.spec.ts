@@ -12,7 +12,7 @@ test("Psalm 57 names survive next-chapter navigation and stay private in the pla
  try{
   await login(page,"admin");await login(member);
   await page.goto("/scripture/reading/2026-12-02");
-  await page.getByRole("link",{name:"다음 장 · 시편 57장",exact:true}).click();
+  await page.getByRole("link",{name:"다음 편 · 시편 57편",exact:true}).click();
   await expect(page).toHaveURL(/\/scripture\/bible\/19\/57\?readingDate=2026-12-02$/);
   await page.locator("#scripture-verse-7:visible").click();
   await expect(page.getByRole("button",{name:"형광펜 칠하기",exact:true})).toBeEnabled();
