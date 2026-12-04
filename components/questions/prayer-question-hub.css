@@ -1,0 +1,4 @@
+.prayer-question-hub-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:20px}
+.prayer-question-hub-tabs button{min-height:48px;padding:10px 14px;background:white;color:#48626b;border:1px solid #d5dfe2;border-radius:12px;font:inherit;font-weight:600;cursor:pointer}
+.prayer-question-hub-tabs button[aria-selected=true]{background:#087f99;border-color:#087f99;color:white}
+[id^=hub-panel-][hidden]{display:none}
