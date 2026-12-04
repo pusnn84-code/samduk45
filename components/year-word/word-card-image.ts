@@ -46,7 +46,8 @@ export function wrapCardWord(text:string,width:number,measure:(text:string)=>num
 }
 // Logical card width is 800. The exact same PNG is shown, saved and shared.
 export async function wordCardImage(card:Card,theme?:Theme):Promise<File>{
- const [art,logo]=await Promise.all([loadImage(wordCardArt(card)),loadImage("/year-word-art/samduk-church.svg"),loadFont()]);
+ const artPath=wordCardArt(card);
+ const [art,logo]=await Promise.all([loadImage(artPath),loadImage("/year-word-art/samduk-church-proportional.svg"),loadFont()]);
  const canvas=document.createElement("canvas");canvas.width=1080;
  const c=canvas.getContext("2d");if(!c)throw Error("CANVAS_UNAVAILABLE");
  const lines=(text:string,size:number,family=sans,width=680)=>{c.font=`${size}px ${family}`;return wrapWord(text,width,s=>c.measureText(s).width);};
@@ -99,7 +100,8 @@ export async function wordCardImage(card:Card,theme?:Theme):Promise<File>{
   commonRef.forEach((s,i)=>draw(s,400,refY+i*34,23,"#8d9c9e"));
   c.strokeStyle="#dce4e0";c.lineWidth=1.5;c.beginPath();c.moveTo(330,346+headingHeight);c.lineTo(470,346+headingHeight);c.stroke();
  }
- c.drawImage(art,150,artY,500,500);
+ const artSize=artPath.endsWith("/31.webp")?430:500;
+ c.drawImage(art,(800-artSize)/2,artY+(500-artSize)/2,artSize,artSize);
  // Side phrases sit outside the name's underline, with one character of breathing room.
  const cx=365,baseline=captionY+(names.length-1)*40,lineY=baseline+15;
  names.forEach((s,i)=>draw(s,cx,captionY+i*40,nameSize,"#65776b",serif,true));
@@ -110,7 +112,9 @@ export async function wordCardImage(card:Card,theme?:Theme):Promise<File>{
  word.forEach((s,i)=>draw(s,400,wordY+i*wordHeight,size,"#43564c",serif,true));
  const refY=wordY+(word.length-1)*wordHeight+61;
  references.forEach((s,i)=>draw(s,400,refY+i*38,24,"#929c94"));
- c.drawImage(logo,320,height-88,160,45);
+ const logoScale=Math.min(160/logo.naturalWidth,56/logo.naturalHeight);
+ const logoWidth=logo.naturalWidth*logoScale,logoHeight=logo.naturalHeight*logoScale;
+ c.drawImage(logo,(800-logoWidth)/2,height-88,logoWidth,logoHeight);
  const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(Error("IMAGE_FAILED")),"image/png"));
  canvas.width=1;canvas.height=1;
  const name=recipient.replace(/[\\/:*?"<>|\u0000-\u001f]/g,"").slice(0,50)||"말씀";

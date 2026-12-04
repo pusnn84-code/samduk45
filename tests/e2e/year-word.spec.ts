@@ -180,3 +180,27 @@ test("own cards display the saved design; only the pastor can browse member word
   const anonymous=await browser.newContext({ignoreHTTPSErrors:true});try{expect((await anonymous.request.get(new URL("/api/year-word/members?year=2026",page.url()).href)).status()).toBe(401);}finally{await anonymous.close();}
  }finally{await context.close();for(const id of ids)await page.request.delete("/api/year-word/"+id,{data:{version:1}});}
 });
+
+test("shield and remembrance verses use meaningful art and preserve the church logo proportions",async({page},testInfo)=>{
+ test.setTimeout(90000);await page.setViewportSize({width:390,height:844});await login(page);
+ const examples=[{id:randomUUID(),word:"여호와 하나님은 해요 방패이시라",reference:"시편 84:11",personName:"방패 말씀",art:"31"},{id:randomUUID(),word:"너는 하나님께서 하신 일을 기억하고 높일지니라",reference:"욥기 36:24",personName:"기억 말씀",art:"21"}];
+ try{
+  for(const e of examples)expect((await page.request.post("/api/year-word",{multipart:{card:JSON.stringify({id:e.id,year:2026,word:e.word,reference:e.reference,version:0,relation:"other",personName:e.personName})}})).status()).toBe(200);
+  await page.goto("/year-word");
+  for(const [i,e]of examples.entries()){
+   const asset=page.waitForResponse(r=>new URL(r.url()).pathname===`/year-word-art/${e.art}.webp`);
+   await page.locator(".year-word-verse").filter({hasText:e.word}).click();expect((await asset).ok()).toBe(true);
+   const save=page.getByRole("button",{name:"이미지 저장",exact:true});await expect(save).toBeEnabled();
+   const waiting=page.waitForEvent("download");await save.click();const download=await waiting,stream=await download.createReadStream(),chunks:Buffer[]=[];
+   for await(const chunk of stream!)chunks.push(Buffer.from(chunk));const png=Buffer.concat(chunks);
+   await writeFile(testInfo.outputPath(`meaningful-art-${e.art}.png`),png,{mode:0o644});
+   const sharp=(await import("sharp")).default,meta=await sharp(png).metadata();
+   const {data,info}=await sharp(png).extract({left:0,top:meta.height!-160,width:meta.width!,height:160}).removeAlpha().raw().toBuffer({resolveWithObject:true});
+   let left=info.width,right=0,top=info.height,bottom=0;
+   for(let y=0;y<info.height;y++)for(let x=0;x<info.width;x++){const p=(y*info.width+x)*info.channels;if(data[p]<90&&data[p+1]<90&&data[p+2]<90){left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}}
+   const ratio=(right-left+1)/(bottom-top+1);expect(ratio).toBeGreaterThan(3.4);expect(ratio).toBeLessThan(3.9);
+   if(i===0)await page.screenshot({path:testInfo.outputPath("shield-card.png"),fullPage:false});
+   await page.keyboard.press("Escape");
+  }
+ }finally{for(const e of examples)await page.request.delete("/api/year-word/"+e.id,{data:{version:1}});}
+});

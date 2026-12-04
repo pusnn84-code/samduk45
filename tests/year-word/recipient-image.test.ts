@@ -26,10 +26,15 @@ describe("readable exported word image wrapping",()=>{
   expect(wrapCardWord("내 안에 거하라\n나도 너희 안에 거하리라",20,s=>s.length)).toEqual(result);
   expect(wrapCardWord("가".repeat(100),20,s=>s.length).join("")).toBe("가".repeat(100));
  });
- it("chooses an appropriate drawing and retains a stable fallback for other passages",()=>{
+ it("chooses an appropriate drawing and defaults to the Bible for unmatched passages",()=>{
   expect(wordCardArt(card)).toBe("/year-word-art/13.webp");
   expect(wordCardArt({...card,word:"여호와는 나의 목자시니"})).toBe("/year-word-art/27.webp");
-  const other={word:"강하고 담대하라",reference:"수 1:9"};expect(wordCardArt(other)).toMatch(/^\/year-word-art\/(0[1-9]|[12]\d|30)\.webp$/);expect(wordCardArt(other)).toBe(wordCardArt(other));
+  const other={word:"강하고 담대하라",reference:"수 1:9"};expect(wordCardArt(other)).toBe("/year-word-art/21.webp");
+ });
+ it("prioritizes shields and remembrance over incidental scenery",()=>{
+  for(const word of ["여호와는 나의 방패이시라","여호와 하나님은 해요 방패이시라","하나님의 전신 갑주를 입으라","성령의 검을 가지라"]){expect(wordCardArt({...card,word})).toBe("/year-word-art/31.webp");}
+  for(const word of ["하나님이 하신 일을 기억하고 높이라","너는 하나님께서 하신 일을 기억하고 높일지니라","그가 행하신 일을 기억하고 찬양하라"]){expect(wordCardArt({...card,word})).toBe("/year-word-art/21.webp");}
+  expect(wordCardArt({...card,word:"강하고 담대하라"})).not.toBe("/year-word-art/17.webp");
  });
  it("wraps Korean words and keeps all text rather than truncating",()=>{
   expect(wrapWord("가나다라마바",4,t=>Array.from(t).length)).toEqual(["가나다라","마바"]);
