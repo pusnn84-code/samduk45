@@ -10,6 +10,9 @@ describe("yearly private words",()=>{
  it("does not accept a client-supplied owner, empty scripture or invalid versions",()=>{
   const input={id:"00000000-0000-4000-8000-000000000701",year:2026,word:"내 안에 거하라",reference:"요한복음 15:4",version:0};
   expect(CardInput.safeParse(input).success).toBe(true);
+  expect(CardInput.parse(input)).toMatchObject({relation:"self",personName:""});
+  expect(CardInput.parse({...input,relation:"wife",personName:"김은혜"})).toMatchObject({relation:"wife",personName:"김은혜"});
+  expect(CardInput.safeParse({...input,relation:"admin"}).success).toBe(false);
   for(const change of [{owner:"someone"},{word:" "},{version:-1},{year:1}])expect(CardInput.safeParse({...input,...change}).success).toBe(false);
  });
  it("does not connect from ordinary local and preview builds",async()=>{

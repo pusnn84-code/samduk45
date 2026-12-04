@@ -4,7 +4,7 @@ import {getDb,rows,sql} from "../pastoral/db";
 import {DomainError} from "../../lib/http";
 import {CardInput,ThemeInput,defaultYear,type Card,type Theme} from "./policy";
 import type {z} from "zod";
-const columns=sql`id,year,word_text as word,reference,version`;
+const columns=sql`id,year,word_text as word,reference,version,relation,person_name as "personName"`;
 export async function listWords(owner:string,requested?:number) {
  const themes=await rows<Theme>(getDb(),sql`select year,theme,english,word_text as word,reference,version from prayer_app.year_word_settings order by year desc`);
  const year=requested??defaultYear(themes.map(t=>t.year));
@@ -31,24 +31,23 @@ export async function saveWord(owner:string,input:z.infer<typeof CardInput>,phot
   if(current){
    if(current.owner!==owner)throw new DomainError("NOT_FOUND",404);
    if(current.year!==input.year)throw new DomainError("INVALID_INPUT",400);
-   if(current.word===input.word&&current.reference===input.reference&&(!hash||current.hash===hash))return {id:current.id};
+   if(current.word===input.word&&current.reference===input.reference&&current.relation===input.relation&&current.personName===input.personName&&(!hash||current.hash===hash))return {id:current.id};
    if(current.version!==input.version)throw new DomainError("CONFLICT",409);
-   await tx.execute(sql`update prayer_app.year_word_cards set word_text=${input.word},reference=${input.reference},version=version+1,updated_at=now(),photo_data=coalesce(${data?sql`decode(${data.toString("base64")},'base64')`:sql`null::bytea`},photo_data),photo_hash=coalesce(${hash},photo_hash) where id=${input.id}::uuid and owner_user_id=${owner}::uuid`);
+   await tx.execute(sql`update prayer_app.year_word_cards set word_text=${input.word},reference=${input.reference},relation=${input.relation},person_name=${input.personName},version=version+1,updated_at=now(),photo_data=coalesce(${data?sql`decode(${data.toString("base64")},'base64')`:sql`null::bytea`},photo_data),photo_hash=coalesce(${hash},photo_hash) where id=${input.id}::uuid and owner_user_id=${owner}::uuid`);
   }else{
    if(input.version!==0)throw new DomainError("NOT_FOUND",404);
-   if(!data)throw new DomainError("PHOTO_REQUIRED",400);
    const [limit]=await rows<{count:number;recent:number}>(tx,sql`select count(*)::int as count,count(*) filter(where created_at>now()-interval '1 minute')::int as recent from prayer_app.year_word_cards where owner_user_id=${owner}::uuid`);
    if(limit.recent>=6)throw new DomainError("TOO_MANY_REQUESTS",429);
    if(limit.count>=500)throw new DomainError("LIMIT_REACHED",409);
    const [theme]=await rows<{year:number}>(tx,sql`select year from prayer_app.year_word_settings where year=${input.year}`);
    if(!theme)throw new DomainError("YEAR_NOT_READY",409);
-   await tx.execute(sql`insert into prayer_app.year_word_cards(id,owner_user_id,year,word_text,reference,photo_data,photo_hash) values(${input.id}::uuid,${owner}::uuid,${input.year},${input.word},${input.reference},decode(${data.toString("base64")},'base64'),${hash})`);
+   await tx.execute(sql`insert into prayer_app.year_word_cards(id,owner_user_id,year,word_text,reference,relation,person_name,photo_data,photo_hash) values(${input.id}::uuid,${owner}::uuid,${input.year},${input.word},${input.reference},${input.relation},${input.personName},${data?sql`decode(${data.toString("base64")},'base64')`:sql`null::bytea`},${hash})`);
   }
   return {id:input.id};
  });
 }
 export async function wordPhoto(owner:string,id:string) {
- const [card]=await rows<{data:Buffer}>(getDb(),sql`select photo_data as data from prayer_app.year_word_cards where id=${id}::uuid and owner_user_id=${owner}::uuid`);
+ const [card]=await rows<{data:Buffer}>(getDb(),sql`select photo_data as data from prayer_app.year_word_cards where id=${id}::uuid and owner_user_id=${owner}::uuid and photo_data is not null`);
  if(!card)throw new DomainError("NOT_FOUND",404);return card.data;
 }
 export async function deleteWord(owner:string,id:string,version:number) {
