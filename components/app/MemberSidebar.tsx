@@ -10,6 +10,7 @@ import { MenuUpdateBadge } from "./MenuUpdateBadge";
 import { useMenuActivity } from "./MenuActivityProvider";
 
 function isActive(pathname: string, href: string) {
+  if (href === "/questions" && pathname.startsWith("/prayer-requests")) return true;
   if (href === "/") return pathname === "/";
   return pathname === href || pathname.startsWith(`${href}/`);
 }
