@@ -6,7 +6,7 @@ import {parseWordReference} from "../../src/features/year-word/reference";
 type Passage={key:string;word:string;reference:string};
 export function YearWordEditor({card,themes,busy,onSave,onCancel}:{card:Card;themes:Theme[];busy:boolean;onSave:(card:Card)=>Promise<void>;onCancel:()=>void}){
  const [draft,setDraft]=useState(card),[passage,setPassage]=useState<Passage|null>(null),[message,setMessage]=useState("");
- const [recipient,setRecipient]=useState(()=>wordRecipient(card));
+ const [recipient,setRecipient]=useState(()=>card.version===0?"":wordRecipient(card));
  const [loading,setLoading]=useState(false);
  const wordRevision=useRef(0),autofill=useRef(card.version===0);
  const reference=parseWordReference(draft.reference),key=reference?.key??"";
@@ -36,7 +36,7 @@ export function YearWordEditor({card,themes,busy,onSave,onCancel}:{card:Card;the
  return <form className="year-word-editor" onSubmit={e=>{e.preventDefault();if(canSave)void onSave(updateWordRecipient({...draft,word:draft.word.trim(),reference:ready?passage!.reference:draft.reference.trim()},recipient));}}>
   <h3>{card.version?"말씀 수정":"말씀카드 추가"}</h3>
   <label htmlFor="year-word-year">연도</label><select id="year-word-year" disabled={busy||card.version>0} value={draft.year} onChange={e=>setDraft({...draft,year:Number(e.target.value)})}>{themes.map(t=><option key={t.year} value={t.year}>{t.year}년</option>)}</select>
-  <label htmlFor="year-word-recipient">누구를 위한 말씀인가요?</label><input id="year-word-recipient" maxLength={80} required disabled={busy} value={recipient} placeholder="본인, 아들, 김은혜 등" onChange={e=>setRecipient(e.target.value)}/>
+  <label htmlFor="year-word-recipient">누구에게 주신 말씀인가요?</label><input id="year-word-recipient" maxLength={80} required disabled={busy} value={recipient} placeholder="이름을 적어주세요" onChange={e=>setRecipient(e.target.value)}/>
   <label htmlFor="year-word-reference">성경 구절</label><input id="year-word-reference" required maxLength={100} disabled={busy} placeholder="예: 요15:4" value={draft.reference} onChange={e=>changeReference(e.target.value)}/>
   <p className="year-word-reference-help">요15:4 · 요한복음 15장 4절 · 요 15장 4절</p>
   <p className="year-word-lookup-status" role="status">{!key&&draft.reference.trim()&&!legacy?"성경 이름과 장·절을 확인해 주세요.":message|| (key&&(!ready||loading)?"말씀을 불러오는 중…":ready?passage!.reference:"")}</p>

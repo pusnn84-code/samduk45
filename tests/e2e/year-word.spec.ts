@@ -50,7 +50,9 @@ test("manual family cards use aliases, editable scripture and private confirmati
  await page.getByRole("button",{name:"＋ 말씀카드 추가",exact:true}).click();
  await expect(page.getByLabel("누구의 말씀인가요?",{exact:true})).toHaveCount(0);
  await expect(page.getByLabel("이름")).toHaveCount(0);
- await page.getByLabel("누구를 위한 말씀인가요?",{exact:true}).fill("김은혜");
+ await expect(page.getByLabel("누구에게 주신 말씀인가요?",{exact:true})).toHaveValue("");
+ await expect(page.getByLabel("누구에게 주신 말씀인가요?",{exact:true})).toHaveAttribute("placeholder","이름을 적어주세요");
+ await page.getByLabel("누구에게 주신 말씀인가요?",{exact:true}).fill("김은혜");
  const input=page.getByLabel("성경 구절",{exact:true}),word=page.getByLabel("말씀",{exact:true});
  for(const value of ["요15:4","요한복음 15장 4절","요 15장 4절"]){
   await input.fill(value);await expect(word).toHaveValue(/내 안에 거하라 나도 너희 안에 거하리라/);
@@ -79,7 +81,7 @@ test("manual family cards use aliases, editable scripture and private confirmati
  }finally{await context.close();}
  await page.getByRole("button",{name:"말씀 1 수정",exact:true}).click();
  await expect(word).toHaveValue("내 안에 거하라 나도 너희 안에 거하리라");
- await page.getByLabel("누구를 위한 말씀인가요?",{exact:true}).fill("아들");
+ await page.getByLabel("누구에게 주신 말씀인가요?",{exact:true}).fill("아들");
  await page.getByRole("button",{name:"확인",exact:true}).click();await expect(page.locator(".year-word-person")).toHaveText("아들");
  expect((await page.request.delete("/api/year-word/"+id,{data:{version:2}})).status()).toBe(200);
 });
@@ -87,6 +89,7 @@ test("late automatic results never overwrite a user's shortened scripture",async
  await login(page);await page.goto("/year-word");
  await page.route("**/api/year-word/passage?*",async route=>{const r=await route.fetch();await new Promise(resolve=>setTimeout(resolve,700));await route.fulfill({response:r});});
  await page.getByRole("button",{name:"＋ 말씀카드 추가",exact:true}).click();
+ await page.getByLabel("누구에게 주신 말씀인가요?",{exact:true}).fill("김은혜");
  await page.getByLabel("성경 구절",{exact:true}).fill("요15:4");
  await page.getByLabel("말씀",{exact:true}).fill("내 안에 거하라");
  await expect(page.getByRole("button",{name:"확인",exact:true})).toBeEnabled();
