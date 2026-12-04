@@ -45,6 +45,7 @@ test("manual family cards use aliases, editable scripture and private confirmati
  test.setTimeout(90000);await page.setViewportSize({width:390,height:844});await login(page);await page.goto("/year-word");
  await expect(page.getByRole("button",{name:"사진 찍기",exact:true})).toHaveCount(0);
  await expect(page.getByRole("button",{name:"사진 올리기",exact:true})).toHaveCount(0);
+ await expect(page.getByRole("group",{name:"말씀 대상별 보기"})).toHaveCount(0);
  await page.getByRole("button",{name:"＋ 말씀카드 추가",exact:true}).click();
  await page.getByLabel("누구의 말씀인가요?",{exact:true}).selectOption("wife");
  await page.getByLabel("이름").fill("김은혜");
@@ -64,7 +65,8 @@ test("manual family cards use aliases, editable scripture and private confirmati
  const card=(await(await page.request.get("/api/year-word?year=2026")).json()).cards.find((c:{id:string})=>c.id===id);
  expect(card).toMatchObject({relation:"wife",personName:"김은혜",word:"내 안에 거하라 나도 너희 안에 거하리라"});
  expect((await page.request.get("/api/year-word/"+id+"/photo")).status()).toBe(404);
- await page.getByRole("button",{name:"본인",exact:true}).click();await expect(page.locator(".year-word-card")).toHaveCount(0);
+ await expect(page.getByRole("button",{name:"본인",exact:true})).toHaveCount(0);
+ await expect(page.getByRole("button",{name:"지인",exact:true})).toHaveCount(0);
  await page.getByRole("button",{name:"가족",exact:true}).click();await expect(page.locator(".year-word-card")).toHaveCount(1);
  await expectNoOverflow(page);await page.screenshot({path:testInfo.outputPath("family-card.png"),fullPage:false});
  const context=await browser.newContext({ignoreHTTPSErrors:true,serviceWorkers:"block"}),other=await context.newPage();

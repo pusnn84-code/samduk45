@@ -21,7 +21,9 @@ export function YearWordWorkspace(){
  }
  async function remove(card:Card){if(!window.confirm("이 말씀카드를 삭제할까요?"))return;setBusy(true);try{await response(fetch("/api/year-word/"+card.id,{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({version:card.version})}));await load(card.year);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
  const common=data?.themes.find(t=>t.year===data.year);
- const shown=data?.cards.filter(card=>filter==="all"||group(card)===filter)??[];
+ const groups=new Set(data?.cards.map(group)??[]);
+ const activeFilter=filter==="all"||groups.has(filter)?filter:"all";
+ const shown=data?.cards.filter(card=>activeFilter==="all"||group(card)===activeFilter)??[];
  return <section className="year-word"><header className="year-word-heading"><h2>올해의 말씀</h2></header>
  {error&&<p role="alert">{error} <button type="button" onClick={()=>void load(data?.year)}>다시 불러오기</button></p>}
  {!data&&!error&&<p role="status">말씀을 불러오는 중…</p>}
@@ -29,7 +31,7 @@ export function YearWordWorkspace(){
  {common?<article className="year-word-common"><small>{data.year} 목회표어</small><h3>{common.theme} {common.english&&<span lang="en">{common.english}</span>}</h3><p>{common.word}</p><small>{common.reference}</small></article>:<p>아직 이 연도의 공통 말씀이 등록되지 않았습니다.</p>}
  {draft?<YearWordEditor key={draft.id} card={draft} themes={data.themes} busy={busy} onSave={save} onCancel={()=>{setDraft(null);setError("");}}/>:
  <><div className="year-word-add"><p>{data.cards.length?"본인과 가족·지인의 말씀을 함께 남겨 보세요.":"올해 받은 말씀카드를 추가해 주세요."}</p><button type="button" className="button" disabled={busy||!common} onClick={add}>＋ 말씀카드 추가</button></div>
- <div className="year-word-filters" role="group" aria-label="말씀 대상별 보기">{[["all","전체"],["self","본인"],["family","가족"],["friend","지인"]].map(([value,label])=><button type="button" key={value} aria-pressed={filter===value} onClick={()=>setFilter(value)}>{label}</button>)}</div>
+ {data.cards.length>0&&<div className="year-word-filters" role="group" aria-label="말씀 대상별 보기">{[["all","전체"],["self","본인"],["family","가족"],["friend","지인"]].filter(([value])=>value==="all"||groups.has(value)).map(([value,label])=><button type="button" key={value} aria-pressed={activeFilter===value} onClick={()=>setFilter(value)}>{label}</button>)}</div>}
  {shown.map((card,i)=><article className="year-word-card" key={card.id}><div className="year-word-card-top"><div className="year-word-person"><span>{card.relation==="other"?(card.personName||"기타"):RELATIONS.find(([value])=>value===card.relation)?.[1]??"본인"}</span>{card.relation!=="other"&&card.personName&&<small>{card.personName}</small>}</div><div><button type="button" className="year-word-icon" aria-label={`말씀 ${i+1} 수정`} disabled={busy} onClick={()=>{setDraft(card);setError("");}}><Icon name="edit"/></button><button type="button" className="year-word-icon" aria-label={`말씀 ${i+1} 삭제`} disabled={busy} onClick={()=>void remove(card)}><Icon name="delete"/></button></div></div><p>{card.word}</p><footer>{card.reference}</footer></article>)}
  {!shown.length&&data.cards.length>0&&<p className="year-word-no-cards">등록된 말씀이 없습니다.</p>}
  <button type="button" className="button secondary year-word-history" aria-expanded={history} onClick={()=>setHistory(!history)}>지난 말씀 보기</button>
