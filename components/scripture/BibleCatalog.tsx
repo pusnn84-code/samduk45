@@ -29,6 +29,7 @@ export function BibleCatalog() {
   const chapterList = useRef<HTMLDivElement>(null);
   const verseList = useRef<HTMLDivElement>(null);
   const book = bibleBooks[bookId - 1];
+  const unit=book.id===19?"편":"장";
   const verseCount = book.chapters[chapter - 1];
   const maximum = target === "chapter" ? book.chapters.length : verseCount;
   const invalid = digits !== "" && (Number(digits) < 1 || Number(digits) > maximum);
@@ -96,10 +97,10 @@ export function BibleCatalog() {
         </div>
       </section>
       <section aria-labelledby="finder-chapters-title">
-        <h3 id="finder-chapters-title">장</h3>
+        <h3 id="finder-chapters-title">{unit}</h3>
         <div ref={chapterList} className="scripture-finder-list">
           {Array.from({ length: book.chapters.length }, (_, index) => index + 1).map(number =>
-            <button type="button" key={number} aria-pressed={chapter === number} onClick={() => chooseChapter(number)}>{number}장</button>,
+            <button type="button" key={number} aria-pressed={chapter === number} onClick={() => chooseChapter(number)}>{number}{unit}</button>,
           )}
         </div>
       </section>
@@ -117,7 +118,7 @@ export function BibleCatalog() {
     </div>
     <footer className="scripture-finder-footer">
       <div className="scripture-finder-selection">
-        <strong role="status">{book.name} {target === "chapter" && digits ? digits : chapter}장 {target === "verse" && digits ? digits : verse}절</strong>
+        <strong role="status">{book.name} {target === "chapter" && digits ? digits : chapter}{unit} {target === "verse" && digits ? digits : verse}절</strong>
         <button type="button" className="scripture-keypad-toggle" aria-expanded={keypadOpen}
           aria-controls="scripture-keypad" onClick={() => setKeypadOpen(open => !open)}
           aria-label={keypadOpen ? "숫자 키패드 숨기기" : "숫자 키패드 열기"}>
@@ -126,11 +127,11 @@ export function BibleCatalog() {
           </svg>
         </button>
       </div>
-      {invalid && <p className="scripture-keypad-error" role="alert">1~{maximum}{target === "chapter" ? "장" : "절"} 사이의 번호를 입력하세요.</p>}
-      {keypadOpen && <div id="scripture-keypad" className="scripture-keypad" aria-label="장·절 숫자 입력">
+      {invalid && <p className="scripture-keypad-error" role="alert">1~{maximum}{target === "chapter" ? unit : "절"} 사이의 번호를 입력하세요.</p>}
+      {keypadOpen && <div id="scripture-keypad" className="scripture-keypad" aria-label={`${unit}·절 숫자 입력`}>
         {[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(number => <button className={`scripture-key-${number}`} type="button" key={number}
           onClick={() => changeDigits((digits + number).slice(0, 3))}>{number}</button>)}
-        <button className="scripture-key-chapter" type="button" aria-pressed={target === "chapter"} aria-label="장 번호 입력"
+        <button className="scripture-key-chapter" type="button" aria-pressed={target === "chapter"} aria-label={`${unit} 번호 입력`}
           onClick={() => chooseTarget("chapter")}>{target === "chapter" && digits ? digits : chapter}장</button>
         <button className="scripture-key-verse" type="button" aria-pressed={target === "verse"} aria-label="절 번호 입력"
           onClick={() => chooseTarget("verse")}>{target === "verse" && digits ? digits : verse}절</button>
