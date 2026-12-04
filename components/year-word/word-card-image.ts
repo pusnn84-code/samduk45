@@ -1,6 +1,14 @@
-import type {Card} from "../../src/features/year-word/policy";
+import type {Card,Theme} from "../../src/features/year-word/policy";
 import {wordRecipient} from "../../src/features/year-word/recipient";
-const font='system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+import {wordCardArt} from "./word-card-art";
+const sans='system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+const serif='"Word Card Batang", "Batang", serif';
+let fontReady:Promise<void>|undefined;
+function loadFont(){
+ if(!fontReady)fontReady=(async()=>{const font=new FontFace("Word Card Batang",'url("/fonts/gyeonggi-batang-regular-korean-v1.woff2")');document.fonts.add(await font.load());await document.fonts.ready;})().catch(e=>{fontReady=undefined;throw e;});
+ return fontReady;
+}
+function loadImage(src:string){return new Promise<HTMLImageElement>((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(Error("IMAGE_ASSET_FAILED"));image.src=src;});}
 export function wrapWord(text:string,maxWidth:number,measure:(text:string)=>number):string[]{
  const lines:string[]=[];
  for(const paragraph of text.replace(/\r/g,"").split("\n")){
@@ -11,43 +19,98 @@ export function wrapWord(text:string,maxWidth:number,measure:(text:string)=>numb
  }
  return lines;
 }
-function rounded(c:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,r:number){
- c.beginPath();c.moveTo(x+r,y);c.lineTo(x+w-r,y);c.quadraticCurveTo(x+w,y,x+w,y+r);c.lineTo(x+w,y+h-r);c.quadraticCurveTo(x+w,y+h,x+w-r,y+h);c.lineTo(x+r,y+h);c.quadraticCurveTo(x,y+h,x,y+h-r);c.lineTo(x,y+r);c.quadraticCurveTo(x,y,x+r,y);c.closePath();
+/** Keep words together and rebalance a short last line instead of leaving an orphan. */
+export function wrapCardWord(text:string,width:number,measure:(text:string)=>number):string[]{
+ const result:string[]=[];
+ for(const paragraph of text.replace(/\r/g,"").split("\n")){
+  if(!paragraph.includes(" ")){result.push(...wrapWord(paragraph,width,measure));continue;}
+  const wrapped:string[]=[];let line="";
+  for(const token of paragraph.split(" ")){
+   const next=line?line+" "+token:token;
+   if(line&&measure(next)>width){wrapped.push(...wrapWord(line,width,measure));line=token;}else line=next;
+  }
+  wrapped.push(...wrapWord(line,width,measure));
+  if(wrapped.length>1&&measure(wrapped.at(-1)!)<width*.4){
+   const tail=wrapped.slice(-2).join(" "),tokens=tail.split(" ");let best:string[]|undefined,cost=Infinity;
+   for(let i=1;i<tokens.length;i++){
+    const left=tokens.slice(0,i).join(" "),right=tokens.slice(i).join(" "),a=measure(left),b=measure(right);
+    if(a>width||b>width)continue;
+    const score=Math.abs(a-b)-(/[라다요]$/.test(left)&&Math.min(a,b)>Math.max(a,b)*.5?width*.25:0);
+    if(score<cost){cost=score;best=[left,right];}
+   }
+   if(best)wrapped.splice(-2,2,...best);
+  }
+  result.push(...wrapped);
+ }
+ return result;
 }
-export async function wordCardImage(card:Card):Promise<File>{
- await document.fonts.ready;
+// Logical card width is 800. The exact same PNG is shown, saved and shared.
+export async function wordCardImage(card:Card,theme?:Theme):Promise<File>{
+ const [art,logo]=await Promise.all([loadImage(wordCardArt(card)),loadImage("/year-word-art/samduk-church.svg"),loadFont()]);
  const canvas=document.createElement("canvas");canvas.width=1080;
  const c=canvas.getContext("2d");if(!c)throw Error("CANVAS_UNAVAILABLE");
- const recipient=wordRecipient(card),width=888;
- c.font="600 30px "+font;const names=wrapWord(recipient,690,s=>c.measureText(s).width);
- c.font="30px "+font;const references=wrapWord(card.reference,width,s=>c.measureText(s).width);
- const headerBottom=160+names.length*43;
- let size=48,lines:string[]=[],lineHeight=76,height=0,region=0;
+ const lines=(text:string,size:number,family=sans,width=680)=>{c.font=`${size}px ${family}`;return wrapWord(text,width,s=>c.measureText(s).width);};
+ const title=theme?lines(theme.theme,50,sans,650):[],english=theme?.english?lines(theme.english,25,sans,650):[];
+ const common:string[]=[];
+ if(theme){c.font=`26px ${sans}`;const width=theme.word.length>150?680:300;
+  for(const paragraph of theme.word.replace(/\r/g,"").split("\n")){
+   let line="";for(const token of paragraph.split(" ")){const next=line?line+" "+token:token;if(line&&c.measureText(next).width>width){common.push(...wrapWord(line,width,s=>c.measureText(s).width));line=token;}else line=next;}
+   common.push(...wrapWord(line,width,s=>c.measureText(s).width));
+  }
+ }
+ const commonRef=theme?lines(theme.reference,23):[];
+ const recipient=wordRecipient(card);
+ let nameSize=29;c.font=`${nameSize}px ${serif}`;
+ while(c.measureText(recipient).width>210&&nameSize>22){nameSize--;c.font=`${nameSize}px ${serif}`;}
+ const names=lines(recipient,nameSize,serif,210),nameWidth=Math.max(72,...names.map(s=>c.measureText(s).width))+48;
+ let size=43,word:string[]=[],wordHeight=65,height=0,captionY=0,artY=0;
+ const inlineTitle=title.length===1&&english.length<=1&&(()=>{c.font=`700 50px ${sans}`;const a=c.measureText(title[0]).width;c.font=`25px ${sans}`;return a+(english.length?12+c.measureText(english[0]).width:0)<=680;})();
+ const headingHeight=theme?Math.max(0,(title.length-1)*64)+(inlineTitle?0:english.length*34)+Math.max(0,(common.length-2)*39)+Math.max(0,(commonRef.length-1)*34):0;
+ const references=lines(card.reference,24);
  for(;;){
-  c.font="500 "+size+"px "+font;lines=wrapWord(card.word,width,s=>c.measureText(s).width);lineHeight=Math.round(size*1.6);
-  region=Math.max(470,lines.length*lineHeight+80);
-  height=headerBottom+region+references.length*46+320;
-  if(height<1240){region+=1240-height;height=1240;}
-  if(height<=13500)break;
-  if(size<=28){lines=wrapWord(card.word.replace(/\s+/g," "),width,s=>c.measureText(s).width);region=Math.max(470,lines.length*lineHeight+80);height=headerBottom+region+references.length*46+320;break;}
+  c.font=`${size}px ${serif}`;word=wrapCardWord(card.word,680,s=>c.measureText(s).width);wordHeight=Math.round(size*1.5);
+  artY=(theme?332:40)+headingHeight;
+  captionY=artY+477;
+  height=Math.max(1148,captionY+(names.length-1)*40+76+word.length*wordHeight+references.length*38+130);
+  if(height*1.35<=13500)break;
+  if(size<=28){word=lines(card.word.replace(/\s+/g," "),size,serif);height=captionY+(names.length-1)*40+76+word.length*wordHeight+references.length*38+130;break;}
   size-=2;
  }
- canvas.height=height;
- c.fillStyle="#f4f6f5";c.fillRect(0,0,1080,height);
- rounded(c,20,20,1040,height-40,32);c.fillStyle="#fffdf6";c.fill();c.strokeStyle="#e7e4d9";c.lineWidth=2;c.stroke();
- c.font="600 30px "+font;
- const pillWidth=Math.min(740,Math.max(...names.map(s=>c.measureText(s).width))+40);
- rounded(c,80,70,pillWidth,names.length*43+20,26);c.fillStyle="#eaf4f8";c.fill();
- c.fillStyle="#147b91";names.forEach((s,i)=>c.fillText(s,100,111+i*43));
- c.textAlign="right";c.font="30px "+font;c.fillStyle="#899b9a";c.fillText(String(card.year),1000,112);
- c.strokeStyle="#e7e7dc";c.beginPath();c.moveTo(80,headerBottom);c.lineTo(1000,headerBottom);c.stroke();
- c.textAlign="center";c.font="500 "+size+"px "+font;c.fillStyle="#354f46";
- const start=headerBottom+(region-lines.length*lineHeight)/2+size;
- lines.forEach((s,i)=>c.fillText(s,540,start+i*lineHeight));
- const referenceY=headerBottom+region+70;
- c.strokeStyle="#d2d4be";c.beginPath();c.moveTo(504,referenceY-60);c.lineTo(576,referenceY-60);c.stroke();
- c.font="30px "+font;c.fillStyle="#788d83";references.forEach((s,i)=>c.fillText(s,540,referenceY+i*46));
- c.font="24px "+font;c.fillStyle="#9eaaa4";c.fillText("삼덕교회 · 삼덕사오",540,height-85);
+ canvas.height=Math.ceil(height*1.35);c.scale(1.35,1.35);
+ c.fillStyle="#fffefa";c.fillRect(0,0,800,height);c.textAlign="center";
+ const draw=(text:string,x:number,y:number,fontSize:number,color:string,family=sans,bold=false)=>{
+  c.font=`${bold&&family!==serif?"700 ":""}${fontSize}px ${family}`;c.fillStyle=color;
+  if(bold&&family===serif){c.strokeStyle=color;c.lineWidth=fontSize>=36?1.65:.7;c.lineJoin="round";c.strokeText(text,x,y);}
+  c.fillText(text,x,y);
+ };
+ if(theme){
+  draw(`${card.year}년 목회표어`,400,94,22,"#87969b");
+  if(inlineTitle){
+   c.font=`700 50px ${sans}`;const tw=c.measureText(title[0]).width;c.font=`25px ${sans}`;const ew=english.length?c.measureText(english[0]).width:0;
+   const start=(800-tw-(ew?ew+12:0))/2;c.textAlign="left";
+   draw(title[0],start,163,50,"#315f6b",sans,true);if(ew)draw(english[0],start+tw+12,160,25,"#839397");c.textAlign="center";
+  }else{
+   title.forEach((s,i)=>draw(s,400,163+i*64,50,"#315f6b",sans,true));
+   english.forEach((s,i)=>draw(s,400,163+(title.length-1)*64+37+i*34,25,"#839397"));
+  }
+  const extra=Math.max(0,(title.length-1)*64)+(inlineTitle?0:english.length*34);
+  common.forEach((s,i)=>draw(s,400,225+extra+i*39,26,"#71878d"));
+  const refY=306+extra+Math.max(0,(common.length-2)*39);
+  commonRef.forEach((s,i)=>draw(s,400,refY+i*34,23,"#8d9c9e"));
+  c.strokeStyle="#dce4e0";c.lineWidth=1.5;c.beginPath();c.moveTo(330,346+headingHeight);c.lineTo(470,346+headingHeight);c.stroke();
+ }
+ c.drawImage(art,150,artY,500,500);
+ // Side phrases sit outside the name's underline, with one character of breathing room.
+ const cx=365,baseline=captionY+(names.length-1)*40,lineY=baseline+15;
+ names.forEach((s,i)=>draw(s,cx,captionY+i*40,nameSize,"#65776b",serif,true));
+ c.strokeStyle="#8b948e";c.lineWidth=1;c.beginPath();c.moveTo(cx-nameWidth/2,lineY);c.lineTo(cx+nameWidth/2,lineY);c.stroke();
+ c.textAlign="right";draw(`${card.year}년`,cx-nameWidth/2-15,baseline,23,"#8b948e",serif,true);
+ c.textAlign="left";draw("에게 주신 말씀",cx+nameWidth/2+15,baseline,23,"#8b948e",serif,true);c.textAlign="center";
+ const wordY=baseline+76;
+ word.forEach((s,i)=>draw(s,400,wordY+i*wordHeight,size,"#43564c",serif,true));
+ const refY=wordY+(word.length-1)*wordHeight+61;
+ references.forEach((s,i)=>draw(s,400,refY+i*38,24,"#929c94"));
+ c.drawImage(logo,320,height-88,160,45);
  const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(Error("IMAGE_FAILED")),"image/png"));
  canvas.width=1;canvas.height=1;
  const name=recipient.replace(/[\\/:*?"<>|\u0000-\u001f]/g,"").slice(0,50)||"말씀";

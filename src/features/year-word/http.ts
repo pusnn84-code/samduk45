@@ -4,12 +4,18 @@ import {getCurrentSessionUser} from "../auth/http-session";
 import {checkOrigin,readLimited,readReportJson,ReportError} from "../pastoral/policy";
 import {DomainError} from "../../lib/http";
 import {CardInput,ThemeInput,Year} from "./policy";
-import {listWords,saveWord,deleteWord,wordPhoto,saveTheme} from "./service";
+import {listWords,listMemberWords,saveWord,deleteWord,wordPhoto,saveTheme} from "./service";
 const headers={"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Cross-Origin-Resource-Policy":"same-origin"};
 const json=(data:unknown,status=200)=>NextResponse.json(data,{status,headers});
 function failure(e:unknown){if(e instanceof DomainError||e instanceof ReportError)return json({code:e.code},e.status);return json({code:"UNAVAILABLE"},503);}
 async function user(){const u=await getCurrentSessionUser();if(!u)throw new DomainError("UNAUTHORIZED",401);return u;}
-export async function list(request:Request){try{const u=await user(),value=new URL(request.url).searchParams.get("year");const year=value===null?undefined:Year.parse(Number(value));return json({...await listWords(u.id,year),admin:u.role==="admin"});}catch(e){if(e instanceof z.ZodError)return json({code:"INVALID_INPUT"},400);return failure(e);}}
+export async function list(request:Request){try{const u=await user(),value=new URL(request.url).searchParams.get("year");const year=value===null?undefined:Year.parse(Number(value));return json({...await listWords(u.id,year),admin:u.role==="admin",selfName:u.displayName});}catch(e){if(e instanceof z.ZodError)return json({code:"INVALID_INPUT"},400);return failure(e);}}
+export async function members(request:Request){try{
+ const u=await user();if(u.role!=="admin")return json({code:"FORBIDDEN"},403);
+ const params=new URL(request.url).searchParams;
+ const year=Year.parse(Number(params.get("year"))),page=z.number().int().min(1).max(100000).parse(Number(params.get("page")??1)),search=z.string().trim().max(80).parse(params.get("q")??"");
+ return json(await listMemberWords(u,year,page,search));
+ }catch(e){if(e instanceof z.ZodError)return json({code:"INVALID_INPUT"},400);return failure(e);}}
 export async function save(request:Request){try{
  const u=await user();checkOrigin(request);const type=request.headers.get("content-type")??"";
  if(!type.startsWith("multipart/form-data;"))return json({code:"INVALID_CONTENT_TYPE"},415);

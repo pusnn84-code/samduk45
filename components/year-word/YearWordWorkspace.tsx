@@ -3,6 +3,8 @@ import {useEffect,useRef,useState} from "react";
 import type {Card,Theme,YearWordData} from "../../src/features/year-word/policy";
 import {YearWordEditor} from "./YearWordEditor";
 import {YearWordCard} from "./YearWordCard";
+import {MemberWords} from "./MemberWords";
+import {wordRecipient} from "../../src/features/year-word/recipient";
 import "./year-word.css";
 
 const errorText=(code:string)=>code==="CONFLICT"?"다른 화면에서 변경되었습니다. 새로고침 후 다시 확인해 주세요.":code==="UNAUTHORIZED"?"다시 로그인해 주세요.":code==="TOO_MANY_REQUESTS"?"잠시 후 다시 저장해 주세요.":code==="YEAR_NOT_READY"?"이 연도의 공통 말씀이 아직 등록되지 않았습니다.":"저장하지 못했습니다. 입력 내용과 연결을 확인해 주세요.";
@@ -10,6 +12,7 @@ async function response<T>(request:Promise<Response>):Promise<T>{const r=await r
 export function YearWordWorkspace(){
  const [data,setData]=useState<YearWordData|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false),[history,setHistory]=useState(false);
  const [draft,setDraft]=useState<Card|null>(null),[theme,setTheme]=useState<Theme|null>(null),[expanded,setExpanded]=useState<string|null>(null);
+ const [membersOpen,setMembersOpen]=useState(false);
  const requestNumber=useRef(0);
  async function load(year?:number){const n=++requestNumber.current;try{const result=await response<YearWordData>(fetch("/api/year-word"+(year?"?year="+year:""),{cache:"no-store"}));if(n===requestNumber.current){setData(result);setError("");}}catch(e){if(n===requestNumber.current)setError((e as Error).message);}}
  useEffect(()=>{let active=true;void response<YearWordData>(fetch("/api/year-word",{cache:"no-store"})).then(result=>{if(active)setData(result);}).catch(e=>{if(active)setError((e as Error).message);});return()=>{active=false;};},[]);
@@ -27,9 +30,10 @@ export function YearWordWorkspace(){
  {common?<article className="year-word-common"><small>{data.year} 목회표어</small><h3>{common.theme} {common.english&&<span lang="en">{common.english}</span>}</h3><p>{common.word}</p><small>{common.reference}</small></article>:<p>아직 이 연도의 공통 말씀이 등록되지 않았습니다.</p>}
  {draft?<YearWordEditor key={draft.id} card={draft} themes={data.themes} busy={busy} onSave={save} onCancel={()=>{setDraft(null);setError("");}}/>:
  <>{!data.cards.length&&<p className="year-word-empty-message">올해 받은 말씀카드를 추가해 주세요.</p>}
- {data.cards.map((card,i)=><YearWordCard key={card.id} card={card} index={i} expanded={expanded===card.id} busy={busy} onToggle={()=>setExpanded(current=>current===card.id?null:card.id)} onEdit={()=>{setExpanded(null);setDraft(card);setError("");}} onDelete={()=>void remove(card)}/>)}
+ {data.cards.map((card,i)=><YearWordCard key={card.id+":"+card.version+":"+(common?.version??0)} card={card} theme={common} ownerName={data.selfName} own={wordRecipient(card)==="본인"||wordRecipient(card)===data.selfName} index={i} expanded={expanded===card.id} busy={busy} onToggle={()=>setExpanded(current=>current===card.id?null:card.id)} onEdit={()=>{setExpanded(null);setDraft(card);setError("");}} onDelete={()=>void remove(card)}/>)}
  <button type="button" className="button secondary year-word-history" aria-expanded={history} onClick={()=>setHistory(!history)}>지난 말씀 보기</button>
  {history&&<div className="year-word-years">{[...new Set([...data.history.map(h=>h.year),...data.themes.map(t=>t.year)])].sort((a,b)=>b-a).map(y=><button type="button" key={y} aria-pressed={y===data.year} onClick={()=>void load(y)}>{y}년{data.history.find(h=>h.year===y)?.count?` · ${data.history.find(h=>h.year===y)!.count}장`:""}</button>)}</div>}</>}
+ {data.admin&&<details className="year-word-admin" onToggle={e=>setMembersOpen(e.currentTarget.open)}><summary>성도 말씀 보기</summary>{membersOpen&&<MemberWords key={data.year} year={data.year} themes={data.themes}/>}</details>}
  {data.admin&&<details className="year-word-admin"><summary>공통 말씀 관리</summary><label>연도<input type="number" min="2000" max="2100" value={theme?.year??data.year} onChange={e=>{const year=Number(e.target.value);setTheme(data.themes.find(t=>t.year===year)??{year,theme:"",english:"",word:"",reference:"",version:0});}}/></label>
  <button type="button" className="button secondary" onClick={()=>setTheme(theme??common??{year:data.year,theme:"",english:"",word:"",reference:"",version:0})}>공통 말씀 편집</button>
  {theme&&<form onSubmit={async e=>{e.preventDefault();setBusy(true);setError("");try{await response(fetch("/api/year-word/theme",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(theme)}));const year=theme.year;setTheme(null);await load(year);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}}>

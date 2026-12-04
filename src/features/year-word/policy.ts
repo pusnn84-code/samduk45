@@ -7,7 +7,9 @@ export const CardInput=z.object({id:z.uuid(),year:Year,word:text(5000),reference
 export const ThemeInput=z.object({year:Year,theme:text(100),english:z.string().trim().max(100),word:text(3000),reference:text(100),version:z.number().int().min(0).max(2147483646)}).strict();
 export type Theme={year:number;theme:string;english:string;word:string;reference:string;version:number};
 export type Card={id:string;year:number;word:string;reference:string;version:number;relation:Relation;personName:string};
-export type YearWordData={year:number;themes:Theme[];cards:Card[];history:{year:number;count:number}[];admin:boolean};
+export type YearWordData={year:number;themes:Theme[];cards:Card[];history:{year:number;count:number}[];admin:boolean;selfName:string};
+export type MemberWord=Card&{ownerName:string;ownerId:string;samName:string|null};
+export type MemberWords={year:number;cards:MemberWord[];years:number[];total:number;page:number;pages:number};
 export function defaultYear(years:number[],now=new Date()) {
  const current=Number(new Intl.DateTimeFormat("en",{year:"numeric",timeZone:"Asia/Seoul"}).format(now));
  return years.includes(current)?current:[...years].filter(y=>y<=current).sort((a,b)=>b-a)[0]??current;

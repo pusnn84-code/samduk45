@@ -1,6 +1,7 @@
 import {describe,it,expect} from "vitest";
 import {wordRecipient,updateWordRecipient} from "../../src/features/year-word/recipient";
-import {wrapWord} from "../../components/year-word/word-card-image";
+import {wrapWord,wrapCardWord} from "../../components/year-word/word-card-image";
+import {wordCardArt} from "../../components/year-word/word-card-art";
 import type {Card} from "../../src/features/year-word/policy";
 const card:Card={id:"00000000-0000-4000-8000-000000000701",year:2026,word:"내 안에 거하라",reference:"요한복음 15:4",version:1,relation:"wife",personName:"김은혜"};
 describe("one recipient field for stored and new cards",()=>{
@@ -17,6 +18,19 @@ describe("one recipient field for stored and new cards",()=>{
  });
 });
 describe("readable exported word image wrapping",()=>{
+ it("avoids isolated final syllables and respects explicit verse line breaks",()=>{
+  const text="내 안에 거하라 나도 너희 안에 거하리라";
+  const result=wrapCardWord(text,20,s=>s.length);
+  expect(result).toEqual(["내 안에 거하라","나도 너희 안에 거하리라"]);
+  expect(result.join(" ")).toBe(text);
+  expect(wrapCardWord("내 안에 거하라\n나도 너희 안에 거하리라",20,s=>s.length)).toEqual(result);
+  expect(wrapCardWord("가".repeat(100),20,s=>s.length).join("")).toBe("가".repeat(100));
+ });
+ it("chooses an appropriate drawing and retains a stable fallback for other passages",()=>{
+  expect(wordCardArt(card)).toBe("/year-word-art/13.webp");
+  expect(wordCardArt({...card,word:"여호와는 나의 목자시니"})).toBe("/year-word-art/27.webp");
+  const other={word:"강하고 담대하라",reference:"수 1:9"};expect(wordCardArt(other)).toMatch(/^\/year-word-art\/(0[1-9]|[12]\d|30)\.webp$/);expect(wordCardArt(other)).toBe(wordCardArt(other));
+ });
  it("wraps Korean words and keeps all text rather than truncating",()=>{
   expect(wrapWord("가나다라마바",4,t=>Array.from(t).length)).toEqual(["가나다라","마바"]);
   const text="내 안에 거하라 ".repeat(400);

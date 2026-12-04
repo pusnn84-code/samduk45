@@ -2,7 +2,8 @@ import sharp from "sharp";
 import {createHash} from "node:crypto";
 import {getDb,rows,sql} from "../pastoral/db";
 import {DomainError} from "../../lib/http";
-import {CardInput,ThemeInput,defaultYear,type Card,type Theme} from "./policy";
+import {CardInput,ThemeInput,defaultYear,type Card,type Theme,type MemberWord} from "./policy";
+import type {SessionUser} from "../auth/session";
 import type {z} from "zod";
 const columns=sql`id,year,word_text as word,reference,version,relation,person_name as "personName"`;
 export async function listWords(owner:string,requested?:number) {
@@ -11,6 +12,15 @@ export async function listWords(owner:string,requested?:number) {
  const cards=await rows<Card>(getDb(),sql`select ${columns} from prayer_app.year_word_cards where owner_user_id=${owner}::uuid and year=${year} order by created_at,id`);
  const history=await rows<{year:number;count:number}>(getDb(),sql`select year,count(*)::int as count from prayer_app.year_word_cards where owner_user_id=${owner}::uuid group by year order by year desc`);
  return {year,themes,cards,history};
+}
+export async function listMemberWords(viewer:SessionUser,year:number,page:number,search:string){
+ if(viewer.role!=="admin")throw new DomainError("FORBIDDEN",403);
+ const filter=sql`c.year=${year} and (${search}='' or strpos(u.display_name,${search})>0 or strpos(c.person_name,${search})>0)`;
+ const [count]=await rows<{total:number}>(getDb(),sql`select count(*)::int as total from prayer_app.year_word_cards c join prayer_app.users u on u.id=c.owner_user_id where ${filter}`);
+ const pages=Math.max(1,Math.ceil(count.total/24)),current=Math.min(page,pages);
+ const cards=await rows<MemberWord>(getDb(),sql`select c.id,c.year,c.word_text as word,c.reference,c.version,c.relation,c.person_name as "personName",u.display_name as "ownerName",u.id as "ownerId",s.name as "samName" from prayer_app.year_word_cards c join prayer_app.users u on u.id=c.owner_user_id left join prayer_app.sams s on s.id=u.sam_id where ${filter} order by u.display_name,u.id,c.created_at,c.id limit 24 offset ${(current-1)*24}`);
+ const years=await rows<{year:number}>(getDb(),sql`select distinct year from prayer_app.year_word_cards order by year desc`);
+ return {year,cards,years:years.map(y=>y.year),total:count.total,page:current,pages};
 }
 export async function normalizePhoto(bytes:Uint8Array) {
  if(!bytes.length||bytes.length>3500000)throw new DomainError("INVALID_PHOTO",400);

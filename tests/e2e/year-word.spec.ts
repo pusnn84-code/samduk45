@@ -20,7 +20,7 @@ test("private yearly cards, history, merged menu and administrator common settin
  expect((await page.request.get("/api/year-word/"+ids[0]+"/photo")).headers()["content-type"]).toBe("image/webp");
  expect((await page.request.put("/api/year-word/theme",{data:{year:2026,theme:"forged"}})).status()).toBe(403);
  expect((await upload(ids[0],"stale",0)).status()).toBe(409);
- await page.reload();await expect(page.getByText("내 안에 거하라 1",{exact:true})).toBeVisible();await expectNoOverflow(page);
+ await page.reload();await expect(page.getByRole("img",{name:/내 안에 거하라 1/})).toBeVisible();await expectNoOverflow(page);
  await page.getByRole("button",{name:"지난 말씀 보기",exact:true}).click();await expect(page.getByRole("button",{name:/2026년 ·/})).toBeVisible();
  await page.screenshot({path:testInfo.outputPath("year-word-two-cards.png"),fullPage:false});
  const context=await browser.newContext({ignoreHTTPSErrors:true,serviceWorkers:"block"}),admin=await context.newPage();
@@ -33,7 +33,7 @@ test("private yearly cards, history, merged menu and administrator common settin
   const current=own.themes.find((t:{year:number})=>t.year===2026);expect((await admin.request.put("/api/year-word/theme",{data:{...current,theme:current.theme+" "}})).status()).toBe(200);
  }finally{await context.close();}
  await page.getByRole("button",{name:/말씀 \d+ 수정/}).first().click();
- await page.getByLabel("말씀",{exact:true}).fill("수정한 나의 말씀");await page.getByRole("button",{name:"확인",exact:true}).click();await expect(page.getByText("수정한 나의 말씀",{exact:true})).toBeVisible();
+ await page.getByLabel("말씀",{exact:true}).fill("수정한 나의 말씀");await page.getByRole("button",{name:"확인",exact:true}).click();await expect(page.getByRole("img",{name:/수정한 나의 말씀/})).toBeVisible();
  list=await(await page.request.get("/api/year-word?year=2026")).json();
  for(const id of ids){const c=list.cards.find((c:{id:string})=>c.id===id);expect((await page.request.delete("/api/year-word/"+id,{data:{version:c.version}})).status()).toBe(200);}
  await page.goto("/questions");await expect(page.getByRole("tab",{name:"기도제목",exact:true})).toHaveAttribute("aria-selected","true");
@@ -99,7 +99,7 @@ test("late automatic results never overwrite a user's shortened scripture",async
  await page.getByRole("button",{name:"취소",exact:true}).click();
 });
 
-test("tap-only image actions export the chosen card, share PNG files, and hide again",async({page},testInfo)=>{
+test("fullscreen illustrated cards export the displayed PNG and share the chosen card",async({page},testInfo)=>{
  test.setTimeout(90000);await page.setViewportSize({width:390,height:844});await login(page);
  const ids:string[]=[randomUUID(),randomUUID()];
  for(const [i,id]of ids.entries())expect((await page.request.post("/api/year-word",{multipart:{card:JSON.stringify({id,year:2026,word:i?"강하고 담대하라":"내 안에 거하라 나도 너희 안에 거하리라",reference:i?"여호수아 1:9":"요한복음 15:4",version:0,relation:"other",personName:i?"아들":"김은혜"})}})).status()).toBe(200);
@@ -113,9 +113,10 @@ test("tap-only image actions export the chosen card, share PNG files, and hide a
   });
   await page.goto("/year-word");await expect(page.locator(".year-word-card")).toHaveCount(2);
   await expect(page.getByRole("button",{name:"이미지 저장",exact:true})).toHaveCount(0);
-  await expect(page.getByRole("button",{name:"공유",exact:true})).toHaveCount(0);
+  await expect(page.getByRole("button",{name:"공유하기",exact:true})).toHaveCount(0);
   const verses=page.locator(".year-word-verse");
   await verses.first().click();await expect(verses.first()).toHaveAttribute("aria-expanded","true");
+  const dialog=page.getByRole("dialog",{name:"말씀카드",exact:true});await expect(dialog).toBeVisible();
   const save=page.getByRole("button",{name:"이미지 저장",exact:true});
   await expect(save).toBeEnabled();
   const downloadPromise=page.waitForEvent("download");await save.click();const download=await downloadPromise;
@@ -125,8 +126,9 @@ test("tap-only image actions export the chosen card, share PNG files, and hide a
   const sharp=(await import("sharp")).default,meta=await sharp(png).metadata();
   expect(meta.width).toBe(1080);expect(meta.height).toBeGreaterThan(1000);expect(meta.height).toBeLessThanOrEqual(13500);
   await writeFile(testInfo.outputPath("exported-word.png"),png,{mode:0o644});
-  await page.getByRole("button",{name:"공유",exact:true}).click();
+  await page.getByRole("button",{name:"공유하기",exact:true}).click();
   await expect.poll(()=>page.evaluate(()=>Reflect.get(window,"__wordShare"))).toMatchObject({name:"올해의말씀_2026_김은혜.png",type:"image/png",signature:[137,80,78,71,13,10,26,10]});
+  await page.getByRole("button",{name:"말씀카드 닫기",exact:true}).click();await expect(dialog).toHaveCount(0);
   await verses.last().click();
   await expect(verses.first()).toHaveAttribute("aria-expanded","false");await expect(verses.last()).toHaveAttribute("aria-expanded","true");
   await expect(save).toBeEnabled();
@@ -134,12 +136,47 @@ test("tap-only image actions export the chosen card, share PNG files, and hide a
   await expectNoOverflow(page);await page.screenshot({path:testInfo.outputPath("word-tap-actions.png"),fullPage:false});
   let unexpected=0;page.on("download",()=>unexpected++);
   await page.evaluate(()=>Object.defineProperty(navigator,"share",{configurable:true,value:async()=>{Object.assign(window,{__shareCancelled:true});throw new DOMException("Cancelled","AbortError");}}));
-  await page.getByRole("button",{name:"공유",exact:true}).click();
+  await page.getByRole("button",{name:"공유하기",exact:true}).click();
   await expect.poll(()=>page.evaluate(()=>Reflect.get(window,"__shareCancelled"))).toBe(true);
-  await expect(page.getByRole("button",{name:"공유",exact:true})).toBeEnabled();expect(unexpected).toBe(0);
+  await expect(page.getByRole("button",{name:"공유하기",exact:true})).toBeEnabled();expect(unexpected).toBe(0);
   await page.evaluate(()=>Object.defineProperty(navigator,"canShare",{configurable:true,value:()=>false}));
-  const fallback=page.waitForEvent("download");await page.getByRole("button",{name:"공유",exact:true}).click();expect((await fallback).suggestedFilename()).toBe("올해의말씀_2026_아들.png");
-  await verses.last().click();await expect(save).toHaveCount(0);
+  const fallback=page.waitForEvent("download");await page.getByRole("button",{name:"공유하기",exact:true}).click();expect((await fallback).suggestedFilename()).toBe("올해의말씀_2026_아들.png");
+  await page.keyboard.press("Escape");await expect(save).toHaveCount(0);await expect(verses.last()).toBeFocused();
   await expect(page.locator(".year-word button").last()).toHaveText("＋ 말씀카드 추가");
  }finally{for(const id of ids)await page.request.delete("/api/year-word/"+id,{data:{version:1}});}
+});
+
+test("own cards display the saved design; only the pastor can browse member words",async({page,browser},testInfo)=>{
+ test.setTimeout(120000);await page.setViewportSize({width:390,height:844});await login(page);
+ const self=(await(await page.request.get("/api/year-word")).json()).selfName;
+ const ids:string[]=[randomUUID(),randomUUID()];
+ for(const [i,id]of ids.entries())expect((await page.request.post("/api/year-word",{multipart:{card:JSON.stringify({id,year:2026,word:i?"강하고 담대하라":"내 안에 거하라 나도 너희 안에 거하리라",reference:i?"여호수아 1:9":"요한복음 15:4",version:0,relation:"other",personName:i?"아들":self})}})).status()).toBe(200);
+ const context=await browser.newContext({ignoreHTTPSErrors:true,serviceWorkers:"block"}),admin=await context.newPage();
+ try{
+  expect((await page.request.get("/api/year-word/members?year=2026")).status()).toBe(403);
+  await page.goto("/year-word");await expect(page.locator(".year-word-own-image")).toHaveCount(1);
+  await expect(page.locator(".year-word-own-image")).toBeVisible();
+  await expect(page.locator(".year-word-card-text")).toHaveText("강하고 담대하라");
+  await expect(page.getByText("성도 말씀 보기",{exact:true})).toHaveCount(0);
+  await page.screenshot({path:testInfo.outputPath("own-card-and-family-card.png"),fullPage:true});
+  await page.getByRole("button",{name:`${self} 말씀카드 크게 보기`,exact:true}).click();
+  await expect(page.getByRole("dialog")).toBeVisible();await expect(page.getByRole("button",{name:"이미지 저장",exact:true})).toBeEnabled();
+  const same=await page.evaluate(()=>document.querySelector<HTMLImageElement>(".year-word-own-image")?.src===document.querySelector<HTMLImageElement>(".year-word-full-image img")?.src);expect(same).toBe(true);
+  await page.screenshot({path:testInfo.outputPath("fullscreen-own-card.png"),fullPage:false});
+  await page.keyboard.press("Escape");
+  await login(admin,"admin");const memberResponse=await admin.request.get(`/api/year-word/members?year=2026&q=${encodeURIComponent(self)}`);expect(memberResponse.status()).toBe(200);
+  expect(memberResponse.headers()["cache-control"]).toBe("private, no-store");
+  const all=await memberResponse.json();expect(all.cards.filter((c:{id:string})=>ids.includes(c.id))).toHaveLength(2);
+  expect(all.cards.find((c:{id:string})=>c.id===ids[0])).toMatchObject({ownerName:self,personName:self});
+  expect(all.cards.every((c:Record<string,unknown>)=>!("photo_data" in c)&&!("phone" in c))).toBe(true);
+  await admin.goto("/year-word");await admin.locator("summary").filter({hasText:"성도 말씀 보기"}).click();
+  const members=admin.getByRole("region",{name:"성도 말씀 보기",exact:true});await members.getByLabel("이름",{exact:true}).fill(self);await members.getByRole("button",{name:"검색",exact:true}).click();
+  await expect(members.getByText("2개의 말씀카드",{exact:true})).toBeVisible();
+  await expect(members.getByRole("button",{name:/수정|삭제/})).toHaveCount(0);
+  await members.locator(".year-word-verse").first().click();await expect(admin.getByRole("dialog")).toBeVisible();await expect(admin.getByRole("button",{name:"이미지 저장",exact:true})).toBeEnabled();
+  await admin.screenshot({path:testInfo.outputPath("pastor-member-word.png"),fullPage:false});
+  await admin.keyboard.press("Escape");
+  expect((await admin.request.post("/api/year-word",{multipart:{card:JSON.stringify({id:ids[0],year:2026,word:"forged",reference:"요 15:4",version:1})}})).status()).toBe(404);
+  const anonymous=await browser.newContext({ignoreHTTPSErrors:true});try{expect((await anonymous.request.get(new URL("/api/year-word/members?year=2026",page.url()).href)).status()).toBe(401);}finally{await anonymous.close();}
+ }finally{await context.close();for(const id of ids)await page.request.delete("/api/year-word/"+id,{data:{version:1}});}
 });
