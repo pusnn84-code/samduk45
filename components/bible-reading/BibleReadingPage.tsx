@@ -10,6 +10,7 @@ import { MeditationComments } from "./MeditationComments";
 import { SharingEmpathyButton } from "./SharingEmpathyButton";
 import {ReadingPeople} from "./ReadingPeople";
 import {useReadingPeople} from "./useReadingPeople";
+import {publicReadingDate} from "../../src/features/bible-reading/reading-cycles";
 import { BIBLE_READING_PLAN, getBibleReadingDay, readingCycle } from "../../src/content/bible-reading-plan";
 import { getBibleReadingLinks } from "../../src/content/bible-reading-links";
 import type {ReadingNotice} from "../../src/features/bible-reading/notice";
@@ -46,7 +47,7 @@ export function BibleReadingPage({ today, initialDate, targetSharing, isAdmin=fa
   const loadController = useRef<AbortController | null>(null);
   const plannedDay = getBibleReadingDay(date);
   const cycle=readingCycle(date||today);
-  const people=useReadingPeople(date||today,reload);
+  const people=useReadingPeople(tab==="people"?publicReadingDate(date||today):date||today,reload);
   const completedDates=new Set(people.completedDates??[]);
   const chapterLinks = plannedDay ? getBibleReadingLinks(plannedDay.passage) : [];
   const todayIsPlanned = Boolean(getBibleReadingDay(today));
@@ -216,7 +217,7 @@ export function BibleReadingPage({ today, initialDate, targetSharing, isAdmin=fa
         <button id="reading-own-tab" type="button" role="tab" aria-selected={tab==="own"} aria-controls="reading-own-panel" onClick={()=>setTab("own")}>나의 통독</button>
         <button id="reading-people-tab" type="button" role="tab" aria-selected={tab==="people"} aria-controls="reading-people-panel" onClick={()=>setTab("people")}>함께 읽는 사람들</button>
       </div>
-      {tab==="people"?<div id="reading-people-panel" role="tabpanel" aria-labelledby="reading-people-tab"><ReadingPeople date={date||today} data={people.data} error={people.error} onRetry={()=>setReload(current=>current+1)} onCycle={start=>{if(mutation.current)return;const plan=readingCycle(start);const target=plan.findLast(day=>day.date<=today)??plan[0];setMonth(monthIndex(target.date));chooseDate(target.date);}}/></div>:<div id="reading-own-panel" role="tabpanel" aria-labelledby="reading-own-tab">
+      {tab==="people"?<div id="reading-people-panel" role="tabpanel" aria-labelledby="reading-people-tab"><ReadingPeople date={publicReadingDate(date||today)} data={people.data} error={people.error} onRetry={()=>setReload(current=>current+1)}/></div>:<div id="reading-own-panel" role="tabpanel" aria-labelledby="reading-own-tab">
 
       {firstDate && lastDate && (
         notice===null?<p className="bible-reading-period"><strong>{dateLabel(firstDate)} ~ {dateLabel(lastDate)} · {cycle.length}일</strong> 월요일부터 토요일까지 읽어요. 일요일은 밀린 분량을 읽는 날이며 별도 완료 체크는 없어요.</p>:(notice.title||notice.body)&&<div className="bible-reading-period">{notice.title&&<strong>{notice.title}</strong>}{notice.body&&<p style={{whiteSpace:"pre-wrap",margin:"8px 0 0"}}>{notice.body}</p>}</div>

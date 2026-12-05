@@ -15,4 +15,5 @@ export type BibleReadingUpdate =
 
 export type ReadingParticipant={id:string;name:string;samName:string|null;completedDays:number};
 export type ReadingParticipantGroup={completedDays:number;percent:number;people:ReadingParticipant[]};
-export type ReadingPeopleState={cycleStart:string;totalDays:number;participants:ReadingParticipant[];ownCompletedDates:string[]};
+export type ReadingCompletionRecord={cycleStart:string;cycleEnd:string;title:string;totalDays:number;people:ReadingParticipant[]};
+export type ReadingPeopleState={cycleStart:string;totalDays:number;participants:ReadingParticipant[];ownCompletedDates:string[];completionRecords:ReadingCompletionRecord[]};

@@ -1,6 +1,8 @@
 import {test,expect} from "@playwright/test";
 import {login,expectNoOverflow} from "./helpers";
 import {e2eAccounts} from "../fixtures/e2e-data";
+import postgres from "postgres";
+import {PSALM_READING_PLAN,PREVIOUS_READING_PLAN} from "../../src/content/bible-reading-plan";
 test.use({serviceWorkers:"block"});
 
 test("completion colours and grouped people stay sorted and are visible to ordinary members",async({page,browser},testInfo)=>{
@@ -50,10 +52,46 @@ test("completion colours and grouped people stay sorted and are visible to ordin
   await expect(selected).toHaveCSS("background-color","rgb(255, 244, 246)");
   await people.click();await expect(groups).toHaveCount(2);await expect(groups.first().locator("li")).toHaveCount(2);
   for(const width of [320,390,430]){await page.setViewportSize({width,height:844});await expectNoOverflow(page);}
-  await page.getByLabel("통독 선택",{exact:true}).selectOption("2026-01-26");await expect(page.getByText("264일",{exact:true})).toBeVisible();await expect(groups.first()).toHaveAttribute("data-completed-days","1");await expect(groups.first()).toContainText(e2eAccounts.newcomer.name);
-  await page.getByLabel("통독 선택",{exact:true}).selectOption("2026-11-30");await expect(page.getByText("97일",{exact:true})).toBeVisible();await expect(groups.first()).toHaveAttribute("data-completed-days","2");
+  await expect(page.getByRole("combobox",{name:"통독 선택",exact:true})).toHaveCount(0);
+  await expect(page.getByText("2026년 통독",{exact:true})).toHaveCount(0);
+  await expect(page.getByText("97일",{exact:true})).toBeVisible();await expect(groups.first()).toHaveAttribute("data-completed-days","2");
+  await expect(page.getByRole("region",{name:"통독별 완독 기록"})).toContainText("아직 완독 기록이 없습니다.");
   await own.click();await done.scrollIntoViewIfNeeded();await page.screenshot({path:testInfo.outputPath("calendar-completion-colours.png"),fullPage:false});
   data=await(await admin.request.get(endpoint)).json();expect(data.ownCompletedDates).toEqual(days.slice(0,2));
   const anonymous=await browser.newContext({ignoreHTTPSErrors:true});try{expect((await anonymous.request.get(new URL(endpoint,page.url()).href)).status()).toBe(401);}finally{await anonymous.close();}
  }finally{for(const p of [page,admin])for(const date of days)await mark(p,date,false);if(!pastOnly.isClosed())await mark(pastOnly,old,false);await other.close();await prior.close();}
+});
+
+test("complete-plan results persist across reloads and old-calendar navigation without a 2026 archive",async({page},testInfo)=>{
+ const url=new URL(process.env.DATABASE_URL??"");
+ if(process.env.CI!=="true"||process.env.E2E_DATABASE_READY!=="1"||!["localhost","127.0.0.1"].includes(url.hostname)||url.pathname!=="/prayer_e2e")throw Error("DISPOSABLE_CI_DATABASE_REQUIRED");
+ const db=postgres(url.toString(),{ssl:"require",prepare:false,max:1});
+ const adminId=e2eAccounts.admin.userId,memberId=e2eAccounts.member.userId;
+ const seed=async(id:string,dates:readonly {date:string}[])=>{
+  for(const day of dates)await db`insert into prayer_app.bible_reading_entries(user_id,reading_date,completed) values(${id},${day.date},true) on conflict(user_id,reading_date) do update set completed=true`;
+ };
+ try{
+  await login(page);await seed(adminId,PSALM_READING_PLAN);await seed(memberId,PSALM_READING_PLAN.slice(0,-1));
+  await seed(memberId,PREVIOUS_READING_PLAN);
+  let data=await(await page.request.get("/api/bible-reading/participants?date=2026-12-05")).json();
+  expect(data.completionRecords).toHaveLength(1);expect(data.completionRecords[0]).toMatchObject({title:"시편 통독",cycleStart:"2026-11-30",totalDays:97});
+  expect(data.completionRecords[0].people.map((p:{id:string})=>p.id)).toEqual([adminId]);
+  await seed(memberId,PSALM_READING_PLAN.slice(-1));
+  await page.goto("/bible-reading?date=2026-11-28");await page.getByRole("tab",{name:"함께 읽는 사람들",exact:true}).click();
+  const records=page.getByRole("region",{name:"통독별 완독 기록"});
+  await expect(page.getByText("97일",{exact:true})).toBeVisible();
+  await expect(records.locator("article")).toHaveCount(1);await expect(records).toContainText("100%");
+  await expect(records).toContainText(e2eAccounts.member.name);await expect(records).toContainText(e2eAccounts.admin.name);
+  await expect(records.locator("li")).toHaveCount(2);await expect(page.getByText("2026년 통독",{exact:true})).toHaveCount(0);
+  for(const width of [320,390,430]){await page.setViewportSize({width,height:844});await expectNoOverflow(page);}
+  await page.screenshot({path:testInfo.outputPath("plan-completion-records.png"),fullPage:true});
+  await page.reload();await page.getByRole("tab",{name:"함께 읽는 사람들",exact:true}).click();await expect(records.locator("li")).toHaveCount(2);
+  await page.getByRole("tab",{name:"나의 통독",exact:true}).click();await expect(page).toHaveURL(/date=2026-11-28/);
+  data=await(await page.request.get("/api/bible-reading/participants?date=2026-11-28")).json();
+  expect(data.completionRecords[0].people).toHaveLength(2);expect(data.totalDays).toBe(264);
+  expect(data.participants.find((p:{id:string})=>p.id===memberId).completedDays).toBe(264);
+ }finally{
+  await db`update prayer_app.bible_reading_entries set completed=false where user_id in (${adminId},${memberId})`;
+  await db.end();
+ }
 });
