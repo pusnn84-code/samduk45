@@ -8,6 +8,8 @@ import { useMenuActivity } from "../app/MenuActivityProvider";
 import { SharingActivityView } from "./SharingActivityView";
 import { MeditationComments } from "./MeditationComments";
 import { SharingEmpathyButton } from "./SharingEmpathyButton";
+import {ReadingPeople} from "./ReadingPeople";
+import {useReadingPeople} from "./useReadingPeople";
 import { BIBLE_READING_PLAN, getBibleReadingDay, readingCycle } from "../../src/content/bible-reading-plan";
 import { getBibleReadingLinks } from "../../src/content/bible-reading-links";
 import type {ReadingNotice} from "../../src/features/bible-reading/notice";
@@ -34,6 +36,7 @@ export function BibleReadingPage({ today, initialDate, targetSharing, isAdmin=fa
   const postId=useRef<string|null>(null);
   const [loadError, setLoadError] = useState("");
   const [reload, setReload] = useState(0);
+  const [tab,setTab]=useState<"own"|"people">("own");
   const [refreshing, setRefreshing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [empathyBusy,setEmpathyBusy]=useState<string|null>(null);
@@ -42,6 +45,9 @@ export function BibleReadingPage({ today, initialDate, targetSharing, isAdmin=fa
   const mutation = useRef(false);
   const loadController = useRef<AbortController | null>(null);
   const plannedDay = getBibleReadingDay(date);
+  const cycle=readingCycle(date||today);
+  const people=useReadingPeople(date||today,reload);
+  const completedDates=new Set(people.completedDates??[]);
   const chapterLinks = plannedDay ? getBibleReadingLinks(plannedDay.passage) : [];
   const todayIsPlanned = Boolean(getBibleReadingDay(today));
   const reading = loadedReading?.date === date ? loadedReading : null;
@@ -82,10 +88,10 @@ export function BibleReadingPage({ today, initialDate, targetSharing, isAdmin=fa
   useEffect(()=>{if(!notificationFocused.current&&notificationLine.current){notificationFocused.current=true;notificationLine.current.scrollIntoView({block:"center"});notificationLine.current.focus({preventScroll:true});}},[reading,targetSharing]);
   const composeFocused=useRef(false);
   useEffect(()=>{
-    if(!compose||!reading||composeFocused.current)return;
+    if(!compose||tab!=="own"||!reading||composeFocused.current)return;
     const input=document.getElementById("bible-reading-share");
     if(input){composeFocused.current=true;input.scrollIntoView({block:"center"});input.focus({preventScroll:true});}
-  },[compose,reading]);
+  },[compose,reading,tab]);
   function chooseDate(nextDate: string) {
     if (mutation.current || nextDate === date) return;
     setDate(nextDate);
@@ -119,6 +125,7 @@ export function BibleReadingPage({ today, initialDate, targetSharing, isAdmin=fa
         body: JSON.stringify({ date, ...update }),
       });
       setReading(result);
+      if("completed" in update){people.markCompleted(date,update.completed);setReload(current=>current+1);}
       if ("sharing" in update) { setDraftOverride(null); setAnonymousOverride(null); }
       setFeedback({ target, message });
     } catch {
@@ -172,7 +179,6 @@ export function BibleReadingPage({ today, initialDate, targetSharing, isAdmin=fa
   }
 
   const year=Math.floor(month/12), monthNumber=month%12+1;
-  const cycle=readingCycle(date||today);
   const startWeekday = new Date(Date.UTC(year, monthNumber - 1, 1)).getUTCDay();
   const daysInMonth = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
   const completedDays = reading?.progress.completedDays;
@@ -205,6 +211,12 @@ export function BibleReadingPage({ today, initialDate, targetSharing, isAdmin=fa
         </div>
         <div className="bible-reading-colors" aria-hidden="true"><i /><i /><i /><i /></div>
       </header>
+
+      <div className="bible-reading-tabs" role="tablist" aria-label="성경통독 보기">
+        <button id="reading-own-tab" type="button" role="tab" aria-selected={tab==="own"} aria-controls="reading-own-panel" onClick={()=>setTab("own")}>나의 통독</button>
+        <button id="reading-people-tab" type="button" role="tab" aria-selected={tab==="people"} aria-controls="reading-people-panel" onClick={()=>setTab("people")}>함께 읽는 사람들</button>
+      </div>
+      {tab==="people"?<div id="reading-people-panel" role="tabpanel" aria-labelledby="reading-people-tab"><ReadingPeople date={date||today} data={people.data} error={people.error} onRetry={()=>setReload(current=>current+1)} onCycle={start=>{if(mutation.current)return;const plan=readingCycle(start);const target=plan.findLast(day=>day.date<=today)??plan[0];setMonth(monthIndex(target.date));chooseDate(target.date);}}/></div>:<div id="reading-own-panel" role="tabpanel" aria-labelledby="reading-own-tab">
 
       {firstDate && lastDate && (
         notice===null?<p className="bible-reading-period"><strong>{dateLabel(firstDate)} ~ {dateLabel(lastDate)} · {cycle.length}일</strong> 월요일부터 토요일까지 읽어요. 일요일은 밀린 분량을 읽는 날이며 별도 완료 체크는 없어요.</p>:(notice.title||notice.body)&&<div className="bible-reading-period">{notice.title&&<strong>{notice.title}</strong>}{notice.body&&<p style={{whiteSpace:"pre-wrap",margin:"8px 0 0"}}>{notice.body}</p>}</div>
@@ -248,12 +260,16 @@ export function BibleReadingPage({ today, initialDate, targetSharing, isAdmin=fa
                   aria-label={`${dateLabel(dayDate)}${scheduled ? "" : ", 통독 일정 없음"}`}
                   aria-pressed={date === dayDate}
                   aria-current={dayDate === today ? "date" : undefined}
+                  data-completion={scheduled&&people.completedDates?(completedDates.has(dayDate)?"completed":"incomplete"):undefined}
+                  aria-describedby={scheduled&&people.completedDates?(completedDates.has(dayDate)?"reading-date-completed":"reading-date-incomplete"):undefined}
                   disabled={saving || !scheduled}
                   onClick={() => chooseDate(dayDate)}
                 >{day}{menuCounts.readingDates?.includes(dayDate) && <small aria-label="새 묵상 나눔"> N</small>}</button>
               );
             })}
           </div>
+          <div className="reading-completion-key" aria-label="달력 표시"><span id="reading-date-completed">완료</span><span id="reading-date-incomplete">미완료</span></div>
+          {people.error&&<p role="alert" className="bible-reading-error">완료 표시를 불러오지 못했습니다. <button type="button" className="bible-reading-secondary" onClick={()=>setReload(current=>current+1)}>다시 불러오기</button></p>}
           {todayIsPlanned && (
             <Link className="bible-reading-today" href={`/scripture/reading/${today}`}>오늘 본문 읽기</Link>
           )}
@@ -347,6 +363,7 @@ export function BibleReadingPage({ today, initialDate, targetSharing, isAdmin=fa
               ) : <p className="bible-reading-hint">아직 등록된 묵상 나눔이 없습니다.</p>}
             </section>)}
       </div>
+      </div>}
     </main>
   );
 }

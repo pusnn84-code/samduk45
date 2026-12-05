@@ -12,3 +12,7 @@ export type BibleReadingState = {
 export type BibleReadingUpdate =
   | { date: string; completed: boolean; sharing?: string | null; sharingAnonymous?: boolean }
   | { date: string; completed?: boolean; sharing: string | null; sharingAnonymous?: boolean };
+
+export type ReadingParticipant={id:string;name:string;samName:string|null;completedDays:number};
+export type ReadingParticipantGroup={completedDays:number;percent:number;people:ReadingParticipant[]};
+export type ReadingPeopleState={cycleStart:string;totalDays:number;participants:ReadingParticipant[];ownCompletedDates:string[]};

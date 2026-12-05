@@ -1,3 +1,18 @@
+.bible-reading-tabs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px;border-radius:12px;background:#edf0f0;padding:4px;margin:20px 0}
+.bible-reading .bible-reading-tabs button{border:0;border-radius:9px;background:transparent;color:#708088;padding:10px 6px;font:inherit;font-size:.9375rem;font-weight:650;white-space:nowrap;cursor:pointer}
+.bible-reading-tabs button[aria-selected="true"]{background:#087f99;color:white}
+.bible-reading-tabs button:focus-visible{outline:2px solid #087f99;outline-offset:2px}
+.reading-people-panel{max-width:720px;margin:auto}
+.reading-people-cycle{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;background:#edf7fb;border:1px solid #d6e8ef;border-radius:14px;padding:16px;margin-bottom:20px;color:#286577}
+.reading-people-cycle label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.bible-reading .reading-people-cycle select{max-width:100%;min-height:44px;border:0;background:transparent;font:inherit;font-size:1.15rem;font-weight:700;color:#286577;padding:0 24px 0 0}
+.reading-people-cycle p{color:#71858d;font-size:.8rem;line-height:1.5;margin-top:4px}.reading-people-cycle>strong{flex:none;margin-top:7px;font-size:1rem}
+.reading-people-panel>h3{display:flex;align-items:center;gap:12px}.reading-people-panel>h3 span{color:#087f99;font-weight:600;font-size:1rem}
+.bible-reading .reading-people-search{box-sizing:border-box;display:block;width:100%;min-height:46px;padding:10px 14px;border:1px solid #dae2e5;border-radius:10px;background:white;color:#253a42;font:inherit;margin:12px 0}
+.reading-people-group{background:white;border:1px solid #dfe6e8;border-radius:14px;padding:16px;margin:12px 0}
+.reading-people-group-top{display:flex;justify-content:space-between;align-items:center;gap:8px}.reading-people-group-top>div{display:flex;align-items:center;gap:22px}.reading-people-group-top strong{color:#315e6c;font-size:1.05rem}.reading-people-group-top b{color:#087f99;font-size:1.05rem}.reading-people-group-top>span{font-size:.8rem;color:#8a999f;white-space:nowrap}
+.reading-people-bar{height:4px;background:#edf1f2;border-radius:4px;overflow:hidden;margin:8px 0 10px}.reading-people-bar i{display:block;height:100%;background:#6dafa9;border-radius:4px}
+.reading-people-group ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px;list-style:none;padding:0;margin:0}.reading-people-group li{min-width:0;overflow-wrap:anywhere;word-break:normal}.reading-people-group li>strong{display:block;font-size:1rem;line-height:1.5;color:#273c44;font-weight:600}.reading-people-group li>small{display:block;font-size:.75rem;color:#87969d;line-height:1.5}
+@media(max-width:360px){.reading-people-group{padding:12px}.reading-people-group-top>div{gap:14px}.reading-people-group li>strong{font-size:.9375rem}}
 .bible-reading {
   width: min(100% - 40px, 1080px);
   margin: 0 auto;
@@ -111,6 +126,11 @@
 .bible-reading-dates button { min-width: 0; padding: 0; font-size: .875rem; }
 .bible-reading-dates button[aria-current="date"] { border: 2px solid #087ba8; font-weight: 750; }
 .bible-reading-dates button[aria-pressed="true"] { background: #171717; border-color: #171717; color: #fff; font-weight: 750; }
+.bible-reading-dates button[data-completion="completed"]:not([aria-pressed="true"]){background:#edf7fb;border-color:#cbe5ee;color:#286777}
+.bible-reading-dates button[data-completion="incomplete"]:not([aria-pressed="true"]){background:#fff4f6;border-color:#ecdfe3}
+.reading-completion-key{display:flex;gap:8px;margin-top:12px;font-size:.75rem;color:#687b82}
+.reading-completion-key span{padding:2px 9px;border:1px solid #cbe5ee;border-radius:6px;background:#edf7fb}
+.reading-completion-key span+span{background:#fff4f6;border-color:#ecdfe3}
 .bible-reading button:disabled, .bible-reading select:disabled { cursor: default; opacity: .55; }
 .bible-reading-dates button:disabled:not([aria-pressed="true"]) { background: #f4f4f0; color: #66665b; }
 .bible-reading button:not(:disabled):hover { box-shadow: 0 0 0 1px #087ba8; }
