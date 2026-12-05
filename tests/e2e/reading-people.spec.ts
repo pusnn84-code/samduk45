@@ -37,8 +37,7 @@ test("completion colours and grouped people stay sorted and are visible to ordin
   await expect(groups).toHaveCount(2);await expect(groups.first()).toHaveAttribute("data-completed-days","2");
   await expect(groups.first()).toContainText(e2eAccounts.admin.name);await expect(groups.first()).toContainText(e2eAccounts.member.name);await expect(groups.last()).toHaveAttribute("data-completed-days","0");
   await expect(groups.last()).toContainText(e2eAccounts.newcomer.name);
-  await page.getByRole("textbox",{name:"함께 읽는 사람 이름으로 찾기",exact:true}).fill(e2eAccounts.member.name);await expect(groups).toHaveCount(1);await expect(groups.first().locator("li")).toHaveCount(1);
-  await page.getByRole("textbox",{name:"함께 읽는 사람 이름으로 찾기",exact:true}).fill("");
+  await expect(page.getByRole("textbox",{name:"함께 읽는 사람 이름으로 찾기",exact:true})).toHaveCount(0);
   await page.screenshot({path:testInfo.outputPath("grouped-readers.png"),fullPage:true});
   await own.click();await selected.click();
   const button=page.getByRole("button",{name:"읽기 완료 체크",exact:true});await expect(button).toBeEnabled();await button.click();
