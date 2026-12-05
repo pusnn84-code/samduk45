@@ -12,10 +12,11 @@ test('PDF review, inline answers, private notes, optimistic saves, score display
   await page.setViewportSize({width:320,height:568});for(const link of await nav.getByRole('link').all())await expect(link).toBeInViewport();await expectNoOverflow(page);await page.setViewportSize({width:390,height:844});
   await page.goto('/samji');await page.getByRole('button',{name:'PDF 올리기',exact:true}).click();
   await page.getByLabel('PDF 선택 (3MB 이하)',{exact:true}).setInputFiles({name:'samji_261122_.pdf',mimeType:'application/pdf',buffer:textPdf()});
-  const uploader=page.locator('.samji-upload');try{await expect(uploader.getByLabel('본문',{exact:true})).toHaveValue('Hello Samji PDF',{timeout:45000});}catch(e){console.log('SAMJI_BROWSER_STATE',await page.locator('body').innerText());throw e;}
-  await uploader.getByLabel('말씀 제목',{exact:true}).fill('샘지 기능 검증');await uploader.getByLabel('질문 내용',{exact:true}).fill('오늘 감사한 일은 무엇인가요?');
-  await uploader.getByRole('button',{name:'질문 추가',exact:true}).click();await uploader.getByLabel('질문 내용',{exact:true}).last().fill('오늘 실천하고 싶은 일은 무엇인가요?');
-  await uploader.getByRole('button',{name:'찬송가 추가',exact:true}).click();
+  const uploader=page.locator('.samji-upload');try{await expect(uploader.locator('fieldset').nth(5).getByLabel('본문',{exact:true})).toHaveValue('Hello Samji PDF',{timeout:45000});}catch(e){console.log('SAMJI_BROWSER_STATE',await page.locator('body').innerText());throw e;}
+  await uploader.getByLabel('말씀 제목',{exact:true}).fill('샘지 기능 검증');await uploader.getByLabel('질문 내용',{exact:true}).nth(0).fill('오늘 감사한 일은 무엇인가요?');
+  await expect(uploader.locator('fieldset')).toHaveCount(11);await expect(uploader.getByRole('button',{name:/추가|항목 삭제|위로|아래로/})).toHaveCount(0);
+  await uploader.getByLabel('질문 내용',{exact:true}).nth(1).fill('함께 나눌 소식은 무엇인가요?');await uploader.getByLabel('질문 내용',{exact:true}).nth(2).fill('오늘 실천하고 싶은 일은 무엇인가요?');await uploader.getByLabel('질문 내용',{exact:true}).nth(3).fill('어떤 기도를 드릴까요?');
+  await uploader.getByLabel('찬송가 번호',{exact:true}).fill('246');
   await uploader.getByLabel('찬송가 제목',{exact:true}).fill('나 가나안 땅 귀한 성에');
   const sent=page.waitForResponse(r=>r.url().endsWith('/api/samji')&&r.request().method()==='POST');await uploader.getByRole('button',{name:'확인한 자료 게시하기',exact:true}).click();const response=await sent;expect(response.status()).toBe(201);id=(await response.json()).id;
   await expect(page.getByRole('heading',{name:'샘지 기능 검증',exact:true})).toBeVisible();await expect(page.getByText('후렴',{exact:false})).toContainText('후렴');
@@ -39,6 +40,11 @@ test('PDF review, inline answers, private notes, optimistic saves, score display
   await member.getByRole('button',{name:'확인',exact:true}).click();await expect(member.getByRole('button',{name:'내 기록',exact:true})).toHaveCount(0);await member.getByRole('button').filter({hasText:'샘지 기능 검증'}).click();await expect(q1).toHaveValue('오늘의 첫 감사 답변');await expect(q1).toHaveAttribute('readonly','');await expect(q2).toHaveAttribute('readonly','');await member.getByRole('button',{name:'수정',exact:true}).click();await expect(q1).toBeEditable();await expect(member.getByLabel('나눔 메모 1',{exact:true})).toBeEditable();
   await q1.fill('');await member.getByRole('button',{name:'공유하기',exact:true}).click();expect(await member.evaluate(()=>Reflect.get(window,'samjiCopiedText'))).not.toContain('오늘 감사한 일은 무엇인가요?');
   await member.getByRole('button',{name:'기록 저장',exact:true}).click();await expect(q1).toHaveValue('');await expect(q1).toHaveAttribute('readonly','');await expect(member.getByRole('button',{name:'수정',exact:true})).toBeEnabled();await expectNoOverflow(member);await member.screenshot({path:'test-results/samji-inline-answers.png',fullPage:true});
+  await expect(member.getByRole('button',{name:'샘지 삭제',exact:true})).toHaveCount(0);expect((await member.request.delete('/api/samji/'+id)).status()).toBe(403);
+  await expect(page.locator('.samji-issue-heading strong')).toHaveText('은혜의 샘');await expect(page.locator('.samji-issue-heading time')).toHaveText('2026. 11. 22');
+  page.once('dialog',d=>void d.accept());const deletion=page.waitForResponse(r=>r.url().endsWith('/api/samji/'+id)&&r.request().method()==='DELETE');await page.getByRole('button',{name:'샘지 삭제',exact:true}).click();expect((await deletion).status()).toBe(200);
+  expect((await member.request.get('/api/samji/'+id)).status()).toBe(404);expect((await member.request.get('/api/samji/'+id+'/pdf')).status()).toBe(404);
+  expect((await db`select count(*)::int as n from prayer_app.samji_records where document_id=${id}::uuid`)[0].n).toBeGreaterThan(0);
  }finally{if(id){await db`delete from prayer_app.samji_records where document_id=${id}::uuid`;await db`delete from prayer_app.samji_documents where id=${id}::uuid`;}await memberContext.close();await otherContext.close();await db.end();}
 });
 

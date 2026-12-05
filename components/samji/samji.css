@@ -19,3 +19,5 @@
 .samji-app .samji-answer textarea,.samji-app .samji-answer textarea[readonly]{border:0;background:transparent;padding:0;color:#263b40;font-family:"Samji Gyeonggi Batang","Batang","바탕",serif;font-size:18px;font-weight:400;font-synthesis:none;line-height:1.8;min-height:100px;border-radius:4px}
 .samji-app .samji-note textarea,.samji-app .samji-note textarea[readonly]{background:#f1f5f6}
 @media(max-width:600px){.samji-block h3,.samji-notes h3{font-size:20px}.samji-question{padding:16px}.samji-question>.samji-question-heading{grid-template-columns:32px minmax(0,1fr);gap:10px}.samji-question-number{font-size:13px}.samji-answer{padding:13px}}
+
+.samji-issue-heading{display:flex;justify-content:space-between;align-items:center;gap:16px}.samji-issue-heading strong{font-size:1.2rem;color:#315365}.samji-issue-heading time{margin:0;text-align:right;white-space:nowrap}

@@ -1,21 +1,77 @@
 import {getDocument,GlobalWorkerOptions} from './vendor/pdfjs/pdf.mjs';
 GlobalWorkerOptions.workerSrc='/vendor/pdfjs/pdf.worker.mjs';
-window.samjiPdfText=async function(file){
+let ocrScript;
+function loadOcr(){
+ if(window.Tesseract)return Promise.resolve();
+ ocrScript??=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='/vendor/tesseract/tesseract.min.js';s.onload=resolve;s.onerror=()=>{ocrScript=null;s.remove();reject(Error('OCR_UNAVAILABLE'));};document.head.append(s);});
+ return ocrScript;
+}
+function crop(canvas,box){
+ const out=document.createElement('canvas'),[x,y,w,h]=box;
+ out.width=Math.round(canvas.width*w);out.height=Math.round(canvas.height*h);
+ out.getContext('2d').drawImage(canvas,Math.round(canvas.width*x),Math.round(canvas.height*y),out.width,out.height,0,0,out.width,out.height);
+ return out;
+}
+async function render(page,scale){
+ const viewport=page.getViewport({scale}),canvas=document.createElement('canvas');
+ canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+ await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;return canvas;
+}
+function textLines(content,viewport){
+ const items=content.items.filter(x=>'str'in x&&x.str.trim()),columns=viewport.width>viewport.height?[items.filter(t=>t.transform[4]<viewport.width/2),items.filter(t=>t.transform[4]>=viewport.width/2)]:[items];
+ return columns.map(column=>{
+  const rows=[];for(const item of column){let row=rows.find(r=>Math.abs(r.y-item.transform[5])<3);if(!row){row={y:item.transform[5],items:[]};rows.push(row);}row.items.push(item);}
+  return rows.sort((a,b)=>b.y-a.y).map(row=>{let result='',end=0;for(const item of row.items.sort((a,b)=>a.transform[4]-b.transform[4])){if(result&&item.transform[4]-end>Math.max(1,Math.abs(item.transform[0])*.15))result+=' ';result+=item.str;end=item.transform[4]+item.width;}return result.trim();}).join('\n');
+ }).join('\n\n');
+}
+window.samjiPdfRead=async function(file,{skipOcr=false,onProgress=()=>{}}={}){
  if(file.size>3*1024*1024)throw Error('PDF_TOO_LARGE');
- const task=getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,disableFontFace:true,useSystemFonts:false,cMapUrl:'/vendor/pdfjs/cmaps/',cMapPacked:true,standardFontDataUrl:'/vendor/pdfjs/standard_fonts/',verbosity:0});
- const timeout=setTimeout(()=>task.destroy(),30000);
+ const task=getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,disableFontFace:true,useSystemFonts:false,cMapUrl:'/vendor/pdfjs/cmaps/',cMapPacked:true,standardFontDataUrl:'/vendor/pdfjs/standard_fonts/',wasmUrl:'/vendor/pdfjs/wasm/',verbosity:0});
+ let worker;const timer=setTimeout(()=>{void worker?.terminate();void task.destroy();},180000);
  try{
-  const doc=await task.promise;if(doc.numPages>12)throw Error('TOO_MANY_PAGES');let pages=[];
-  for(let i=1;i<=doc.numPages;i++){
-   const page=await doc.getPage(i),viewport=page.getViewport({scale:1}),content=await page.getTextContent();
-   const items=content.items.filter(item=>'str' in item&&item.str.trim());
-   const columns=viewport.width>viewport.height?[items.filter(t=>t.transform[4]<viewport.width/2),items.filter(t=>t.transform[4]>=viewport.width/2)]:[items];
-   for(const column of columns){const rows=[];
-    for(const item of column){const y=item.transform[5],x=item.transform[4];let row=rows.find(r=>Math.abs(r.y-y)<3);if(!row){row={y,items:[]};rows.push(row);}row.items.push({x,text:item.str,width:item.width,font:Math.abs(item.transform[0])});}
-    pages.push(rows.sort((a,b)=>b.y-a.y).map(row=>{const ordered=row.items.sort((a,b)=>a.x-b.x);let result='',end=0;for(const item of ordered){if(result&&item.x-end>Math.max(1,item.font*.15)&&!result.endsWith(' '))result+=' ';result+=item.text;end=item.x+item.width;}return result.trim();}).join('\n'));
-   }
-   page.cleanup();
+  const doc=await task.promise;if(doc.numPages>12)throw Error('TOO_MANY_PAGES');
+  const pages=[];let text='',scoreImage;
+  for(let i=1;i<=doc.numPages;i++){const page=await doc.getPage(i),viewport=page.getViewport({scale:1}),content=await page.getTextContent();pages.push({page,viewport});text+=textLines(content,viewport)+'\n\n';}
+  const fixed=pages.length===2&&pages.every(p=>p.viewport.width/p.viewport.height>1.35&&p.viewport.width/p.viewport.height<1.5);
+  if(fixed){
+   onProgress('찬양 악보를 가져오고 있습니다…');
+   const cover=await render(pages[0].page,1.8),score=crop(cover,[.054,.10,.415,.815]);scoreImage=score.toDataURL('image/png');cover.width=cover.height=0;score.width=score.height=0;
+   if(scoreImage.length>500000)throw Error('SCORE_IMAGE_TOO_LARGE');
   }
-  const text=pages.join('\n\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'');if(text.length>200000)throw Error('TOO_MUCH_TEXT');return text;
- }finally{clearTimeout(timeout);await task.destroy();}
+  if(!skipOcr&&text.replace(/\s/g,'').length<(fixed?120:8)){
+   onProgress('이미지 속 한글을 읽고 있습니다…');await loadOcr();
+   worker=await window.Tesseract.createWorker(['kor','eng'],1,{workerPath:'/vendor/tesseract/worker.min.js',corePath:'/vendor/tesseract/core',langPath:'/vendor/tesseract/lang',gzip:false,workerBlobURL:false});
+   await worker.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1',user_defined_dpi:'216'});
+   if(fixed){
+    const inside=await render(pages[1].page,3);
+    const regions=[
+     ['마음을 여는 시간',[.06,.112,.435,.077]],
+     ['다함께 찬양',[.06,.278,.435,.036]],
+     ['기도',[.06,.374,.435,.086]],
+     ['성경봉독',[.06,.477,.435,.455]],
+     ['말씀 속으로',[.54,.073,.43,.54]],
+     ['말씀 나눔',[.54,.651,.43,.105]],
+     ['함께 기도하기',[.54,.81,.43,.077]],
+    ];
+    for(let i=0;i<regions.length;i++){
+     const [heading,box]=regions[i];onProgress(heading+' 읽는 중… ('+(i+1)+'/'+regions.length+')');
+     const canvas=crop(inside,box),result=await worker.recognize(canvas);canvas.width=canvas.height=0;
+     text+='\n'+heading+'\n'+result.data.text.trim()+'\n';
+    }
+    inside.width=inside.height=0;text+='\n주기도문\n';
+   }else{
+    for(let i=0;i<pages.length;i++){
+     onProgress('본문 읽는 중… ('+(i+1)+'/'+pages.length+')');
+     const canvas=await render(pages[i].page,2.5);
+     if(pages[i].viewport.width>pages[i].viewport.height){
+      for(const box of [[0,0,.5,1],[.5,0,.5,1]]){const column=crop(canvas,box),result=await worker.recognize(column);text+='\n'+result.data.text;column.width=column.height=0;}
+     }else text+='\n'+(await worker.recognize(canvas)).data.text;
+     canvas.width=canvas.height=0;
+    }
+   }
+  }
+  if(text.length>200000)throw Error('TOO_MUCH_TEXT');
+  return {text:text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,''),scoreImage};
+ }finally{clearTimeout(timer);await worker?.terminate();await task.destroy();}
 };
+window.samjiPdfText=async file=>(await window.samjiPdfRead(file)).text;

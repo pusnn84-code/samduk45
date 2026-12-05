@@ -12,12 +12,12 @@ export async function listSamji(userId:string,own:boolean,page:number){
   coalesce((select count(*)::int from jsonb_each_text(r.answers) a where btrim(a.value)<>''),0) as answered,
   (select count(*)::int from jsonb_array_elements(d.content) b where b->>'kind'='question') as total
   from prayer_app.samji_documents d left join prayer_app.samji_records r on r.document_id=d.id and r.owner_user_id=${userId}::uuid
-  where (${!own} or r.owner_user_id is not null)
+  where d.deleted_at is null and (${!own} or r.owner_user_id is not null)
   order by ${own?sql`r.updated_at desc`:sql`d.issue_date desc,d.created_at desc`} limit 13 offset ${page*12}`);
  return {items:items.slice(0,12),hasMore:items.length>12};
 }
 export async function samjiDetail(id:string,userId:string){
- const [document]=await rows<SamjiDocument>(getDb(),sql`select id,issue_date::text as date,title,content,source_name as "sourceName" from prayer_app.samji_documents where id=${id}::uuid`);
+ const [document]=await rows<SamjiDocument>(getDb(),sql`select id,issue_date::text as date,title,content,source_name as "sourceName" from prayer_app.samji_documents where id=${id}::uuid and deleted_at is null`);
  if(!document)throw new DomainError('NOT_FOUND',404);
  const [saved]=await rows<SamjiSaved>(getDb(),sql`select version,answers,notes,updated_at::text as "updatedAt" from prayer_app.samji_records where document_id=${id}::uuid and owner_user_id=${userId}::uuid`);
  return {document,record:saved??{version:0,answers:{},notes:[],updatedAt:null}};
@@ -26,7 +26,7 @@ export async function createSamji(authorId:string,input:z.infer<typeof DocumentI
  const hash=createHash('sha256').update(pdf).digest('hex');
  return getDb().transaction(async tx=>{
   await tx.execute(sql`select id from prayer_app.users where id=${authorId}::uuid for update`);
-  const existing=await rows<{id:string}>(tx,sql`select id from prayer_app.samji_documents where issue_date=${input.date}::date and source_sha256=${hash}`);if(existing.length)return existing[0];
+  const existing=await rows<{id:string}>(tx,sql`select id from prayer_app.samji_documents where issue_date=${input.date}::date and source_sha256=${hash}`);if(existing.length){await tx.execute(sql`update prayer_app.samji_documents set deleted_at=null where id=${existing[0].id}::uuid`);return existing[0];}
   const [rate]=await rows<{n:number}>(tx,sql`select count(*)::int as n from prayer_app.samji_documents where author_user_id=${authorId}::uuid and created_at>now()-interval '1 minute'`);if(rate.n>=5)throw new DomainError('TOO_MANY_REQUESTS',429);
   const [created]=await rows<{id:string}>(tx,sql`insert into prayer_app.samji_documents(id,author_user_id,issue_date,title,content,source_name,source_sha256,source_data)
    values(${input.id}::uuid,${authorId}::uuid,${input.date}::date,${input.title},${JSON.stringify(input.content)}::jsonb,${name},${hash},decode(${Buffer.from(pdf).toString('base64')},'base64')) on conflict(issue_date,source_sha256) do update set source_sha256=prayer_app.samji_documents.source_sha256 returning id`);return created;
@@ -41,4 +41,6 @@ export async function saveSamji(id:string,userId:string,input:SamjiRecordInput){
  const [current]=await rows<SamjiSaved>(getDb(),sql`select version,answers,notes,updated_at::text as "updatedAt" from prayer_app.samji_records where document_id=${id}::uuid and owner_user_id=${userId}::uuid and answers=${answers}::jsonb and notes=${notes}::jsonb`);
  if(current)return current;throw new DomainError('RECORD_CHANGED',409);
 }
-export async function samjiPdf(id:string){const [file]=await rows<{data:Buffer;name:string}>(getDb(),sql`select source_data as data,source_name as name from prayer_app.samji_documents where id=${id}::uuid`);if(!file)throw new DomainError('NOT_FOUND',404);return file;}
+export async function samjiPdf(id:string){const [file]=await rows<{data:Buffer;name:string}>(getDb(),sql`select source_data as data,source_name as name from prayer_app.samji_documents where id=${id}::uuid and deleted_at is null`);if(!file)throw new DomainError('NOT_FOUND',404);return file;}
+
+export async function deleteSamji(id:string){const result=await rows<{id:string}>(getDb(),sql`update prayer_app.samji_documents set deleted_at=coalesce(deleted_at,now()) where id=${id}::uuid returning id`);if(!result.length)throw new DomainError('NOT_FOUND',404);return {id};}

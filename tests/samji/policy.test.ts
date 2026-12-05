@@ -1,7 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {Content,RecordInput,shareQuestions,validateAnswerKeys} from '../../src/features/samji/policy';
 import {starter} from '../../src/features/samji/starter';
-import {parseSamjiText} from '../../src/features/samji/parse';
+import {parseSamjiText,normalizeSamjiContent,emptySamjiContent,LORDS_PRAYER} from '../../src/features/samji/parse';
 describe('은혜의 샘지 document and private records',()=>{
  it('keeps the four questions, complete seven verses, full commentary and hymn lyrics',()=>{
   expect(Content.safeParse(starter.content).success).toBe(true);expect(starter.content.filter(b=>b.kind==='question')).toHaveLength(4);
@@ -22,4 +22,14 @@ describe('은혜의 샘지 document and private records',()=>{
   let n=0;const parsed=parseSamjiText(text,'samji.pdf',()=>`00000000-0000-4000-8000-${String(++n).padStart(12,'0')}`);
   expect(parsed.date).toBe('2026-11-22');expect(parsed.title).toBe('살아있는 소망');expect(parsed.content.filter(b=>b.kind==='question')).toHaveLength(4);expect(parsed.content[0].text).toBe('오늘 바라는 것은 무엇인가요?');expect(parsed.content.find(b=>b.kind==='scripture')?.text).toContain('4 썩지 않고');expect(Content.safeParse(parsed.content).success).toBe(true);
  });
+});
+
+it('builds the eleven fixed blocks and fills the common closing prayer without inventing missing weekly questions',()=>{
+ let n=0;const ids=()=>`00000000-0000-4000-8000-${String(++n).padStart(12,'0')}`;
+ const normalized=normalizeSamjiContent(starter.content,ids);expect(normalized).toHaveLength(11);expect(normalized.filter(b=>b.kind==='question')).toHaveLength(4);expect(normalized[4].heading).toBe('성경봉독');expect(normalized[8].heading).toBe('함께 기도하기');expect(normalized[8].text).toContain('각자의 기도');expect(normalized[9].text).toContain('주님');expect(normalized[10].text).toBe(LORDS_PRAYER);expect(Content.safeParse(normalized).success).toBe(true);
+ const empty=emptySamjiContent(ids);expect(empty).toHaveLength(11);expect(empty.filter(b=>b.kind==='question').every(b=>b.text==='')).toBe(true);expect(empty[10].text).toBe(LORDS_PRAYER);
+ expect(parseSamjiText('주기도문\n\n  \n','은혜의샘지(261206).pdf',ids).content.at(-1)?.text).toBe(LORDS_PRAYER);
+});
+it('accepts captured PNG hymn scores without requiring an unrelated catalog number or fabricated lyrics',()=>{
+ const content=normalizeSamjiContent(starter.content);const hymn=content.find(b=>b.kind==='hymn')!;hymn.hymnNumber=undefined;hymn.lyrics='';hymn.scoreImage='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==';expect(Content.safeParse(content).success).toBe(true);hymn.scoreImage='data:image/svg+xml;base64,PHN2Zz4=';expect(Content.safeParse(content).success).toBe(false);
 });

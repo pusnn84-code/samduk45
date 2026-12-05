@@ -1,8 +1,8 @@
 import {beforeEach,describe,it,expect,vi} from 'vitest';
-const b=vi.hoisted(()=>({session:vi.fn(),list:vi.fn(),detail:vi.fn(),create:vi.fn(),save:vi.fn(),pdf:vi.fn()}));
+const b=vi.hoisted(()=>({session:vi.fn(),list:vi.fn(),detail:vi.fn(),create:vi.fn(),save:vi.fn(),pdf:vi.fn(),remove:vi.fn()}));
 vi.mock('../../src/features/auth/http-session',()=>({getCurrentSessionUser:b.session}));
-vi.mock('../../src/features/samji/service',()=>({listSamji:b.list,samjiDetail:b.detail,createSamji:b.create,saveSamji:b.save,samjiPdf:b.pdf}));
-import {list,create,detail,save,pdf} from '../../src/features/samji/http';
+vi.mock('../../src/features/samji/service',()=>({listSamji:b.list,samjiDetail:b.detail,createSamji:b.create,saveSamji:b.save,samjiPdf:b.pdf,deleteSamji:b.remove}));
+import {list,create,detail,save,pdf,remove} from '../../src/features/samji/http';
 const id='00000000-0000-4000-8000-000000000111',context={params:Promise.resolve({id})};
 const request=(body:unknown={},origin='https://app.test')=>new Request('https://app.test/api/samji',{method:'POST',headers:{'content-type':'application/json',origin},body:JSON.stringify(body)});
 beforeEach(()=>{vi.clearAllMocks();b.session.mockResolvedValue({id:'member',role:'member'});b.list.mockResolvedValue({items:[],hasMore:false});b.detail.mockResolvedValue({document:{id},record:{answers:{},notes:[],version:0}});b.save.mockResolvedValue({version:1});b.pdf.mockResolvedValue({data:Buffer.from('%PDF-fake'),name:'샘지.pdf'});});
@@ -14,4 +14,12 @@ describe('samji private record HTTP boundary',()=>{
  it('allows only admins to post PDFs and blocks cross-site record writes',async()=>{expect((await create(request())).status).toBe(403);expect((await save(request({version:0,answers:{},notes:[]},'https://evil.test'),context)).status).toBe(403);expect(b.create).not.toHaveBeenCalled();expect(b.save).not.toHaveBeenCalled();});
  it('does not accept owner identities or memo titles from the browser',async()=>{expect((await save(request({version:0,answers:{},notes:[],ownerUserId:'other'}),context)).status).toBe(400);expect(b.save).not.toHaveBeenCalled();});
  it('serves the original as a private PDF with safe headers',async()=>{const response=await pdf(request(),context);expect(response.status).toBe(200);expect(response.headers.get('cache-control')).toBe('private, no-store');expect(response.headers.get('content-type')).toBe('application/pdf');expect(response.headers.get('content-security-policy')).toContain('sandbox');});
+});
+
+it('only admins can delete a Samji, with same-origin enforcement',async()=>{
+ for(const role of ['member','leader','deputy_admin']){b.session.mockResolvedValue({id:'signed-in',role});expect((await remove(new Request('https://app.test/api/samji/'+id,{method:'DELETE',headers:{origin:'https://app.test'}}),context)).status).toBe(403);}
+ expect(b.remove).not.toHaveBeenCalled();b.session.mockResolvedValue({id:'pastor',role:'admin'});b.remove.mockResolvedValue({id});
+ expect((await remove(new Request('https://app.test/api/samji/'+id,{method:'DELETE',headers:{origin:'https://evil.test'}}),context)).status).toBe(403);expect(b.remove).not.toHaveBeenCalled();
+ const response=await remove(new Request('https://app.test/api/samji/'+id,{method:'DELETE',headers:{origin:'https://app.test'}}),context);expect(response.status).toBe(200);expect(b.remove).toHaveBeenCalledWith(id);expect(response.headers.get('cache-control')).toBe('private, no-store');
+ b.session.mockResolvedValue(null);expect((await remove(new Request('https://app.test/api/samji/'+id,{method:'DELETE'}),context)).status).toBe(401);
 });
