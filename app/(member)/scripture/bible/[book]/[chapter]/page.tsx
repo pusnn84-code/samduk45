@@ -33,6 +33,5 @@ export default async function BibleChapterPage({ params, searchParams }: {
     <BibleReader key={`${book.id}-${chapter}-${startVerse}-${highlightDate??"personal"}`} title={`${book.name} ${chapter}${book.id===19?"편":"장"}`} abbreviation={book.short}
       chapter={chapter} startVerse={startVerse} verses={verses} readingDate={highlightDate} />
     <ScriptureNavigation neighbors={readingDate?readingNeighbors(neighbors,readingDate):neighbors} label="성경 장 이동" unit={book.id===19?"편":"장"} confirmHref={readingDate?`/bible-reading?date=${readingDate}&compose=1#bible-reading-share`:undefined}/>
-    {readingDate&&<Link className="scripture-back" href={`/bible-reading?date=${readingDate}`}>통독표로 돌아가 완료 체크하기 ›</Link>}
   </>;
 }

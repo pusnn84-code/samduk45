@@ -30,6 +30,5 @@ export default async function ReadingPassagePage({ params }: { params: Promise<{
     <p className="scripture-hint">{Number(date.slice(5, 7))}월 {Number(date.slice(8, 10))}일 통독 본문</p>
     <BiblePassageReader key={date} title={day.passage} chapters={chapters} showChapters readingDate={date} />
     <ScriptureNavigation neighbors={readingNeighbors({previous:chapterNeighbors(references[0].book,references[0].chapter).previous,next:chapterNeighbors(references[references.length-1].book,references[references.length-1].chapter).next},date)} label="성경 장 이동" unit={references.every(ref=>ref.book===19)?"편":"장"} confirmHref={`/bible-reading?date=${date}&compose=1#bible-reading-share`}/>
-    <Link className="scripture-back" href={`/bible-reading?date=${date}`}>통독표로 돌아가 완료 체크하기 ›</Link>
   </>;
 }

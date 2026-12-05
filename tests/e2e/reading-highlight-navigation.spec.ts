@@ -22,7 +22,7 @@ test("Psalm 57 names survive next-chapter navigation and stay private in the pla
   const group=page.locator(".scripture-verse-group").filter({has:page.locator("#scripture-verse-7:visible")});
   await expect(group.locator(".reading-highlight-names")).toContainText("관리검증");
   await page.reload();await expect(group.locator(".reading-highlight-names")).toContainText("관리검증");
-  await expect(page.getByRole("link",{name:"통독표로 돌아가 완료 체크하기 ›",exact:true})).toHaveAttribute("href","/bible-reading?date=2026-12-02");
+  await expect(page.getByRole("link",{name:"통독표로 돌아가 완료 체크하기 ›",exact:true})).toHaveCount(0);
   await member.goto("/scripture/reading/2026-12-03");
   const shared=member.locator(".scripture-verse-group").filter({has:member.locator("#reading-19-57-verse-7:visible")});
   await expect(shared.locator(".reading-highlight-names")).toContainText("관리검증");
