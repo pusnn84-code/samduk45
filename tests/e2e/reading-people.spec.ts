@@ -29,6 +29,8 @@ test("completion colours and grouped people stay sorted and are visible to ordin
   await expect(done).toHaveAttribute("data-completion","completed");await expect(notDone).toHaveAttribute("data-completion","incomplete");
   await expect(done).toHaveCSS("background-color","rgb(237, 247, 251)");await expect(notDone).toHaveCSS("background-color","rgb(255, 244, 246)");
   await expect(selected).toHaveCSS("background-color","rgb(23, 23, 23)");await expect(sunday).toBeDisabled();await expect(sunday).not.toHaveAttribute("data-completion");
+  const future=page.getByRole("button",{name:"12월 7일",exact:true});await expect(future).toHaveAttribute("data-future","true");await expect(future).toHaveCSS("background-color","rgb(255, 255, 255)");
+  await future.click();await expect(future).toHaveCSS("background-color","rgb(23, 23, 23)");await selected.click();
   await done.click();await expect(page.getByRole("button",{name:"12월 2일",exact:true})).toHaveCSS("background-color","rgb(255, 244, 246)");
   await people.click();await expect(people).toHaveAttribute("aria-selected","true");
   const groups=page.locator(".reading-people-group");

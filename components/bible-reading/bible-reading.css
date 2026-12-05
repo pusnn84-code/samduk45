@@ -128,6 +128,7 @@
 .bible-reading-dates button[aria-pressed="true"] { background: #171717; border-color: #171717; color: #fff; font-weight: 750; }
 .bible-reading-dates button[data-completion="completed"]:not([aria-pressed="true"]){background:#edf7fb;border-color:#cbe5ee;color:#286777}
 .bible-reading-dates button[data-completion="incomplete"]:not([aria-pressed="true"]){background:#fff4f6;border-color:#ecdfe3}
+.bible-reading-dates button[data-future="true"]:not([aria-pressed="true"]){background:#fff;border-color:#deded7;color:inherit}
 .reading-completion-key{display:flex;gap:8px;margin-top:12px;font-size:.75rem;color:#687b82}
 .reading-completion-key span{padding:2px 9px;border:1px solid #cbe5ee;border-radius:6px;background:#edf7fb}
 .reading-completion-key span+span{background:#fff4f6;border-color:#ecdfe3}

@@ -260,6 +260,7 @@ export function BibleReadingPage({ today, initialDate, targetSharing, isAdmin=fa
                   aria-label={`${dateLabel(dayDate)}${scheduled ? "" : ", 통독 일정 없음"}`}
                   aria-pressed={date === dayDate}
                   aria-current={dayDate === today ? "date" : undefined}
+                  data-future={scheduled?dayDate>today:undefined}
                   data-completion={scheduled&&people.completedDates?(completedDates.has(dayDate)?"completed":"incomplete"):undefined}
                   aria-describedby={scheduled&&people.completedDates?(completedDates.has(dayDate)?"reading-date-completed":"reading-date-incomplete"):undefined}
                   disabled={saving || !scheduled}
