@@ -233,3 +233,8 @@
 .scripture-page-navigation.has-confirm{grid-template-columns:minmax(0,1fr) minmax(68px,.8fr) minmax(0,1fr);gap:8px}
 .scripture-page-navigation .scripture-page-confirm{background:#087f99;border-color:#087f99;color:#fff;font-weight:700}
 .scripture-page-navigation .scripture-page-confirm:hover{background:#086e84}
+.scripture-page-navigation .scripture-page-confirm{white-space:nowrap;cursor:pointer}
+.scripture-page-navigation .scripture-page-confirm:disabled{background:#edf2f3;color:#7a929b;cursor:wait}
+.scripture-page-navigation.has-confirm{position:relative}
+.scripture-page-navigation:has(.scripture-complete-error){margin-bottom:64px}
+.scripture-complete-error{position:absolute;top:100%;left:0;right:0;margin:4px 0;color:#a12535;font-size:.875rem}
