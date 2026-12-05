@@ -22,7 +22,7 @@ const monthOf = (date: string) => Number(date.slice(5, 7));
 const monthIndex=(date:string)=>Number(date.slice(0,4))*12+monthOf(date)-1;
 const dateLabel = (date: string) => `${monthOf(date)}월 ${Number(date.slice(8, 10))}일`;
 
-export function BibleReadingPage({ today, initialDate, targetSharing, isAdmin=false, notice=null }: { today: string; initialDate?: string; targetSharing?:string; isAdmin?:boolean; notice?:ReadingNotice|null }) {
+export function BibleReadingPage({ today, initialDate, targetSharing, isAdmin=false, notice=null, compose=false }: { today: string; initialDate?: string; targetSharing?:string; isAdmin?:boolean; notice?:ReadingNotice|null; compose?:boolean }) {
   const {counts:menuCounts}=useMenuActivity();
   const initialDay = (initialDate && getBibleReadingDay(initialDate)) || BIBLE_READING_PLAN.find(day => day.date >= today) || BIBLE_READING_PLAN.at(-1);
   const [date, setDate] = useState(initialDay?.date ?? "");
@@ -80,6 +80,12 @@ export function BibleReadingPage({ today, initialDate, targetSharing, isAdmin=fa
 
   const notificationLine=useRef<HTMLLIElement|null>(null),notificationFocused=useRef(false);
   useEffect(()=>{if(!notificationFocused.current&&notificationLine.current){notificationFocused.current=true;notificationLine.current.scrollIntoView({block:"center"});notificationLine.current.focus({preventScroll:true});}},[reading,targetSharing]);
+  const composeFocused=useRef(false);
+  useEffect(()=>{
+    if(!compose||!reading||composeFocused.current)return;
+    const input=document.getElementById("bible-reading-share");
+    if(input){composeFocused.current=true;input.scrollIntoView({block:"center"});input.focus({preventScroll:true});}
+  },[compose,reading]);
   function chooseDate(nextDate: string) {
     if (mutation.current || nextDate === date) return;
     setDate(nextDate);
