@@ -1,4 +1,5 @@
 import {getDocument,GlobalWorkerOptions} from './vendor/pdfjs/pdf.mjs';
+import {SAMJI_REGIONS,regionText,usableRegionText} from './samji-pdf-layout.mjs';
 GlobalWorkerOptions.workerSrc='/vendor/pdfjs/pdf.worker.mjs';
 let ocrScript;
 function loadOcr(){
@@ -31,35 +32,35 @@ window.samjiPdfRead=async function(file,{skipOcr=false,onProgress=()=>{}}={}){
  try{
   const doc=await task.promise;if(doc.numPages>12)throw Error('TOO_MANY_PAGES');
   const pages=[];let text='',scoreImage;
-  for(let i=1;i<=doc.numPages;i++){const page=await doc.getPage(i),viewport=page.getViewport({scale:1}),content=await page.getTextContent();pages.push({page,viewport});text+=textLines(content,viewport)+'\n\n';}
+  for(let i=1;i<=doc.numPages;i++){const page=await doc.getPage(i),viewport=page.getViewport({scale:1}),content=await page.getTextContent();pages.push({page,viewport,content});text+=textLines(content,viewport)+'\n\n';}
   const fixed=pages.length===2&&pages.every(p=>p.viewport.width/p.viewport.height>1.35&&p.viewport.width/p.viewport.height<1.5);
   if(fixed){
    onProgress('찬양 악보를 가져오고 있습니다…');
    const cover=await render(pages[0].page,1.8),score=crop(cover,[.054,.10,.415,.815]);scoreImage=score.toDataURL('image/png');cover.width=cover.height=0;score.width=score.height=0;
    if(scoreImage.length>500000)throw Error('SCORE_IMAGE_TOO_LARGE');
   }
-  if(!skipOcr&&text.replace(/\s/g,'').length<(fixed?120:8)){
+  async function startOcr(){
+   if(worker)return;
    onProgress('이미지 속 한글을 읽고 있습니다…');await loadOcr();
    worker=await window.Tesseract.createWorker(['kor','eng'],1,{workerPath:'/vendor/tesseract/worker.min.js',corePath:'/vendor/tesseract/core',langPath:'/vendor/tesseract/lang',gzip:false,workerBlobURL:false});
    await worker.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1',user_defined_dpi:'216'});
-   if(fixed){
-    const inside=await render(pages[1].page,3);
-    const regions=[
-     ['마음을 여는 시간',[.06,.112,.435,.077]],
-     ['다함께 찬양',[.06,.278,.435,.036]],
-     ['기도',[.06,.374,.435,.086]],
-     ['성경봉독',[.06,.477,.435,.455]],
-     ['말씀 속으로',[.54,.073,.43,.54]],
-     ['말씀 나눔',[.54,.651,.43,.105]],
-     ['함께 기도하기',[.54,.81,.43,.077]],
-    ];
-    for(let i=0;i<regions.length;i++){
-     const [heading,box]=regions[i];onProgress(heading+' 읽는 중… ('+(i+1)+'/'+regions.length+')');
-     const canvas=crop(inside,box),result=await worker.recognize(canvas);canvas.width=canvas.height=0;
-     text+='\n'+heading+'\n'+result.data.text.trim()+'\n';
-    }
-    inside.width=inside.height=0;text+='\n주기도문\n';
-   }else{
+  }
+  if(!skipOcr&&fixed){
+    const insidePage=pages[1];let inside;
+    // Keep only the cover date, then rebuild labeled sections from their positions.
+    text=textLines(pages[0].content,pages[0].viewport).match(/20\d{2}\s*[.년/-]\s*\d{1,2}\s*[.월/-]\s*\d{1,2}/)?.[0]??'';
+    try{for(let i=0;i<SAMJI_REGIONS.length;i++){
+     const [heading,box]=SAMJI_REGIONS[i];onProgress(heading+' 읽는 중… ('+(i+1)+'/'+SAMJI_REGIONS.length+')');
+     let body=regionText(insidePage.content,insidePage.viewport,box);
+     if(!usableRegionText(body)){
+      await startOcr();inside??=await render(insidePage.page,3);
+      const canvas=crop(inside,box);try{body=(await worker.recognize(canvas)).data.text.trim();}finally{canvas.width=canvas.height=0;}
+     }
+     text+='\n'+heading+'\n'+body+'\n';
+    }}finally{if(inside)inside.width=inside.height=0;}
+    text+='\n주기도문\n';
+  }else if(!skipOcr&&text.replace(/\s/g,'').length<8){
+    await startOcr();
     for(let i=0;i<pages.length;i++){
      onProgress('본문 읽는 중… ('+(i+1)+'/'+pages.length+')');
      const canvas=await render(pages[i].page,2.5);
@@ -68,7 +69,6 @@ window.samjiPdfRead=async function(file,{skipOcr=false,onProgress=()=>{}}={}){
      }else text+='\n'+(await worker.recognize(canvas)).data.text;
      canvas.width=canvas.height=0;
     }
-   }
   }
   if(text.length>200000)throw Error('TOO_MUCH_TEXT');
   return {text:text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,''),scoreImage};

@@ -1,13 +1,14 @@
 import {test,expect} from '@playwright/test';
 import {login,expectNoOverflow} from './helpers';
 test.use({serviceWorkers:'block'});
-function imagePdf(images:string[]){
+function imagePdf(images:string[],selectableCover=false){
  const bytes=images.map(x=>Buffer.from(x.split(',')[1],'base64'));
  const stream=(value:Buffer,dict='')=>Buffer.concat([Buffer.from('<< '+dict+' /Length '+value.length+' >>\nstream\n'),value,Buffer.from('\nendstream')]);
  const objects:Buffer[]=[Buffer.from('<< /Type /Catalog /Pages 2 0 R >>'),Buffer.from('<< /Type /Pages /Kids [3 0 R 6 0 R] /Count 2 >>')];
  for(let i=0;i<2;i++){const page=3+i*3,content=page+1,image=page+2;
-  objects.push(Buffer.from('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 841 595] /Resources << /XObject << /Im0 '+image+' 0 R >> >> /Contents '+content+' 0 R >>'));
-  objects.push(stream(Buffer.from('q 841 0 0 595 0 0 cm /Im0 Do Q')));
+  objects.push(Buffer.from('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 841 595] /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> /XObject << /Im0 '+image+' 0 R >> >> /Contents '+content+' 0 R >>'));
+  const selectable=selectableCover&&i===0?' BT /F1 10 Tf 50 12 Td ('+'Selectable cover text without section headings. '.repeat(5)+') Tj ET':'';
+  objects.push(stream(Buffer.from('q 841 0 0 595 0 0 cm /Im0 Do Q'+selectable)));
   objects.push(stream(bytes[i],'/Type /XObject /Subtype /Image /Width 1682 /Height 1190 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode'));
  }
  const chunks=[Buffer.from('%PDF-1.4\n')],offsets=[0];let size=chunks[0].length;
@@ -15,7 +16,7 @@ function imagePdf(images:string[]){
  const xref='xref\n0 '+(objects.length+1)+'\n0000000000 65535 f \n'+offsets.slice(1).map(x=>String(x).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+(objects.length+1)+' /Root 1 0 R >>\nstartxref\n'+size+'\n%%EOF';
  return Buffer.concat([...chunks,Buffer.from(xref)]);
 }
-test('scanned fixed-layout PDF becomes editable questions and its own captured hymn score',async({page},testInfo)=>{
+for(const selectableCover of [false,true])test(`${selectableCover?'mixed text and image':'scanned'} fixed-layout PDF becomes editable questions and its own captured hymn score`,async({page},testInfo)=>{
  test.setTimeout(240000);await login(page,'admin');await page.goto('/samji');
  await page.evaluate(()=>document.fonts.load('400 28px "Samji Gyeonggi Batang"','마음을 여는 시간 감사 사랑 기도'));
  const images=await page.evaluate(()=>{
@@ -38,7 +39,7 @@ test('scanned fixed-layout PDF becomes editable questions and its own captured h
  await page.getByRole('button',{name:'PDF 올리기',exact:true}).click();
  page.on('console',message=>{if(message.text().startsWith('SAMJI_READER_TEST_FAILURE'))console.log(message.text());});
  await page.evaluate(()=>{Object.defineProperty(window,'samjiPdfRead',{configurable:true,set(value){Object.defineProperty(window,'samjiPdfRead',{configurable:true,writable:true,value:async(...args:unknown[])=>{try{return await value(...args);}catch(e){console.log('SAMJI_READER_TEST_FAILURE',String(e));throw e;}}});}});});
- await page.getByLabel('PDF 선택 (3MB 이하)',{exact:true}).setInputFiles({name:'samji_261206_.pdf',mimeType:'application/pdf',buffer:imagePdf(images)});
+ await page.getByLabel('PDF 선택 (3MB 이하)',{exact:true}).setInputFiles({name:'samji_261206_.pdf',mimeType:'application/pdf',buffer:imagePdf(images,selectableCover)});
  const uploader=page.locator('.samji-upload');
  await expect(uploader.locator('fieldset')).toHaveCount(11,{timeout:180000});
  await expect(uploader.getByRole('status')).toContainText('자동 입력된 내용을 확인',{timeout:15000});
