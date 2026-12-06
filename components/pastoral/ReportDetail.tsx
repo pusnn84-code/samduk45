@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import {ReportComments} from "./ReportComments";
 import { AdminReportReading } from "./AdminReportReading";
 import { ReportEditor } from "./ReportEditor";
 import { CHUNK_LIMIT, photoName, type Attachment } from "../../src/features/pastoral/policy";
@@ -54,7 +55,7 @@ export function ReportDetail({ id, onClose, onChanged, admin = false }: { id: st
   }
   function changed(){onChanged?.();window.dispatchEvent(new Event("pastoral:changed"));}
   async function remove(){
-    if(!report||busy||!window.confirm("이 목양지를 삭제할까요? 첨부도 함께 삭제되며 되돌릴 수 없습니다."))return;
+    if(!report||busy||!window.confirm("이 목양지를 삭제할까요? 댓글과 첨부도 함께 삭제되며 되돌릴 수 없습니다."))return;
     setBusy(true);setError("");
     try{await api(`/api/${admin?"admin/":""}pastoral/reports/${id}/submission`,jsonBody("DELETE",{expectedVersion:report.version}));changed();onClose();}
     catch(e){setError(message(e));}finally{setBusy(false);}
@@ -78,6 +79,7 @@ export function ReportDetail({ id, onClose, onChanged, admin = false }: { id: st
       </section>
       {reviewError&&<div className="error-text" role="alert">확인 상태를 저장하지 못했습니다. {reviewError} <button type="button" disabled={busy} onClick={()=>void confirmReview()}>확인 다시 저장</button></div>}
       {report.form&&<AdminReportReading form={report.form}/>}
+      {report.form?.entryKind==="member"&&report.submittedAt&&<ReportComments key={report.id} reportId={report.id} admin/>}
       {report.files.length>0&&<section className="pastoral-reading-attachments" aria-label="기존 첨부 자료"><h3>첨부 자료</h3>{report.files.map((file,slot)=><div key={slot}>
         {photoName(file.name)&&<Photo key={`${id}:${report.version}:${slot}`} id={id} slot={slot} name={file.name}/>}
         <DownloadFile reportId={id} file={file} slot={slot}/>
@@ -101,6 +103,7 @@ export function ReportDetail({ id, onClose, onChanged, admin = false }: { id: st
       {(!f.entryKind || f.leaderPrayer) && <section className="pastoral-section"><h3>샘리더 기도제목</h3><p className="pastoral-prewrap">{f.leaderPrayer || "기록 없음"}</p></section>}
       {(!f.entryKind || f.other) && <section className="pastoral-section"><h3>기타</h3><p className="pastoral-prewrap">{f.other || "기록 없음"}</p></section>}
     </div>}
+  {f?.entryKind==="member"&&report.submittedAt&&<ReportComments key={report.id} reportId={report.id} admin={false}/>}
   </>}</article>;
 }
 

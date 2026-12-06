@@ -36,7 +36,7 @@ test("pastor reads both report types inline, keeps exports and review state, and
     const detail=page.locator(".pastoral-admin-detail:visible");
     await expect(detail.locator(".pastoral-reading-pending")).toHaveText("미확인");expect((await(await page.request.get("/api/pastoral/reports/"+ids[0])).json()).report.isReviewed).toBe(false);
     for(const text of ["앱 화면에서 읽는 나눔","두 번째 줄도 그대로","예시 기도제목","예시 소식"])await expect(detail).toContainText(text);
-    await expect(detail.locator("table,textarea,input")).toHaveCount(0);expect(downloads).toEqual([]);
+    await expect(detail.locator(".pastoral-admin-reading table,.pastoral-admin-reading textarea,.pastoral-admin-reading input")).toHaveCount(0);expect(downloads).toEqual([]);
     await expectNoOverflow(page);await page.screenshot({path:info.outputPath("admin-report-member-360.png"),fullPage:true});
     await detail.locator(".pastoral-report-more>summary").click();
     await expect(detail.getByRole("button",{name:"목양지 수정",exact:true})).toBeVisible();
