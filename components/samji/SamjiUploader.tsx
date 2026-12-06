@@ -8,7 +8,7 @@ import {fetchJson} from '../../src/lib/fetch-json';
 import Image from 'next/image';
 declare global{interface Window{samjiPdfText?:(file:File)=>Promise<string>;samjiPdfRead?:(file:File,options?:{skipOcr?:boolean;onProgress?:(message:string)=>void})=>Promise<{text:string;scoreImage?:string}>}}
 let loader:Promise<void>|null=null;
-function loadParser(){if(window.samjiPdfText)return Promise.resolve();loader??=new Promise<void>((resolve,reject)=>{const script=document.createElement('script');script.type='module';script.src='/samji-pdf-client.mjs';script.onload=()=>resolve();script.onerror=()=>{loader=null;script.remove();reject(Error('PDF_READER_UNAVAILABLE'));};document.head.append(script);});return loader;}
+function loadParser(){if(window.samjiPdfText)return Promise.resolve();loader??=new Promise<void>((resolve,reject)=>{const script=document.createElement('script');script.type='module';script.src='/samji-pdf-client.mjs?v=20261206-regions';script.onload=()=>resolve();script.onerror=()=>{loader=null;script.remove();reject(Error('PDF_READER_UNAVAILABLE'));};document.head.append(script);});return loader;}
 export function SamjiUploader({onCreated,onClose}:{onCreated:(id:string)=>void;onClose:()=>void}){
  const [file,setFile]=useState<File|null>(null),[date,setDate]=useState(''),[title,setTitle]=useState(''),[content,setContent]=useState<SamjiBlock[]>([]),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
  function change(id:string,patch:Partial<SamjiBlock>){setContent(value=>value.map(b=>b.id===id?{...b,...patch}:b));}

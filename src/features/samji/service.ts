@@ -1,4 +1,4 @@
-import {createHash} from 'node:crypto';
+import {createHash,randomUUID} from 'node:crypto';
 import {getDb,rows,sql} from '../pastoral/db';
 import {DomainError} from '../../lib/http';
 import {validateAnswerKeys,type SamjiBlock,type SamjiRecordInput} from './policy';
@@ -6,6 +6,12 @@ import type {z} from 'zod';
 import type {DocumentInput} from './policy';
 export type SamjiDocument={id:string;date:string;title:string;content:SamjiBlock[];sourceName:string};
 export type SamjiSaved={version:number;answers:Record<string,string>;notes:{id:string;text:string}[];updatedAt:string|null};
+export function replacementSamjiContent(previous:SamjiBlock[],incoming:SamjiBlock[]){
+ const used=new Map<SamjiBlock['kind'],number>();
+ const content=incoming.map(block=>{const index=used.get(block.kind)??0;used.set(block.kind,index+1);return {...block,id:previous.filter(b=>b.kind===block.kind)[index]?.id??randomUUID()};});
+ const retained=new Set(content.filter(b=>b.kind==='question').map(b=>b.id));
+ return {content,removed:previous.filter(b=>b.kind==='question'&&!retained.has(b.id)).map(b=>b.id)};
+}
 export async function listSamji(userId:string,own:boolean,page:number){
  const items=await rows<{id:string;date:string;title:string;updatedAt:string|null;answered:number;total:number}>(getDb(),sql`
   select d.id,d.issue_date::text as date,d.title,r.updated_at::text as "updatedAt",
@@ -26,7 +32,13 @@ export async function createSamji(authorId:string,input:z.infer<typeof DocumentI
  const hash=createHash('sha256').update(pdf).digest('hex');
  return getDb().transaction(async tx=>{
   await tx.execute(sql`select id from prayer_app.users where id=${authorId}::uuid for update`);
-  const existing=await rows<{id:string}>(tx,sql`select id from prayer_app.samji_documents where issue_date=${input.date}::date and source_sha256=${hash}`);if(existing.length){await tx.execute(sql`update prayer_app.samji_documents set deleted_at=null where id=${existing[0].id}::uuid`);return existing[0];}
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${input.date+':'+hash},0))`);
+  const existing=await rows<{id:string;content:SamjiBlock[]}>(tx,sql`select id,content from prayer_app.samji_documents where issue_date=${input.date}::date and source_sha256=${hash} for update`);
+  if(existing.length){
+   const {content,removed}=replacementSamjiContent(existing[0].content,input.content);
+   if(removed.length||content.filter(b=>b.kind==='question').length!==existing[0].content.filter(b=>b.kind==='question').length){const [saved]=await rows<{found:boolean}>(tx,sql`select exists(select 1 from prayer_app.samji_records r, jsonb_each_text(r.answers) a where r.document_id=${existing[0].id}::uuid and btrim(a.value)<>'') as found`);if(saved.found)throw new DomainError('SAVED_QUESTIONS_CHANGED',409);}
+   await tx.execute(sql`update prayer_app.samji_documents set deleted_at=null,title=${input.title},content=${JSON.stringify(content)}::jsonb,source_name=${name} where id=${existing[0].id}::uuid`);return {id:existing[0].id};
+  }
   const [rate]=await rows<{n:number}>(tx,sql`select count(*)::int as n from prayer_app.samji_documents where author_user_id=${authorId}::uuid and created_at>now()-interval '1 minute'`);if(rate.n>=5)throw new DomainError('TOO_MANY_REQUESTS',429);
   const [created]=await rows<{id:string}>(tx,sql`insert into prayer_app.samji_documents(id,author_user_id,issue_date,title,content,source_name,source_sha256,source_data)
    values(${input.id}::uuid,${authorId}::uuid,${input.date}::date,${input.title},${JSON.stringify(input.content)}::jsonb,${name},${hash},decode(${Buffer.from(pdf).toString('base64')},'base64')) on conflict(issue_date,source_sha256) do update set source_sha256=prayer_app.samji_documents.source_sha256 returning id`);return created;
