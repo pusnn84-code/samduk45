@@ -8,6 +8,7 @@ export const Block=z.object({id:z.uuid(),kind:z.enum(['text','question','scriptu
 export const Content=z.array(Block).min(1).max(80).refine(v=>new Set(v.map(b=>b.id)).size===v.length).refine(v=>v.some(b=>b.kind==='question')).refine(v=>JSON.stringify(v).length<=650000);
 export type SamjiBlock=z.infer<typeof Block>;
 export const DocumentInput=z.object({id:z.uuid(),date:z.iso.date(),title:z.string().trim().min(1).max(120),content:Content}).strict();
+export const DocumentUpdate=DocumentInput.omit({id:true}).extend({revision:z.string().regex(/^[a-f0-9]{32}$/)});
 export const RecordInput=z.object({version:z.number().int().min(0).max(1000000000),answers:z.record(z.uuid(),z.string().max(5000)),notes:z.array(z.object({id:z.uuid(),text:z.string().max(2000)}).strict()).max(20)}).strict().refine(v=>new Set(v.notes.map(n=>n.id)).size===v.notes.length).refine(v=>Object.values(v.answers).join('').length+v.notes.map(n=>n.text).join('').length<=60000);
 export type SamjiRecordInput=z.infer<typeof RecordInput>;
 export function validateAnswerKeys(content:SamjiBlock[],answers:Record<string,string>){const ids=new Set(content.filter(b=>b.kind==='question').map(b=>b.id));return Object.keys(answers).every(id=>ids.has(id));}

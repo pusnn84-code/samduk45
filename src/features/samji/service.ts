@@ -3,8 +3,8 @@ import {getDb,rows,sql} from '../pastoral/db';
 import {DomainError} from '../../lib/http';
 import {validateAnswerKeys,type SamjiBlock,type SamjiRecordInput} from './policy';
 import type {z} from 'zod';
-import type {DocumentInput} from './policy';
-export type SamjiDocument={id:string;date:string;title:string;content:SamjiBlock[];sourceName:string};
+import type {DocumentInput,DocumentUpdate} from './policy';
+export type SamjiDocument={id:string;date:string;title:string;content:SamjiBlock[];sourceName:string;revision:string};
 export type SamjiSaved={version:number;answers:Record<string,string>;notes:{id:string;text:string}[];updatedAt:string|null};
 export function replacementSamjiContent(previous:SamjiBlock[],incoming:SamjiBlock[]){
  const used=new Map<SamjiBlock['kind'],number>();
@@ -23,7 +23,7 @@ export async function listSamji(userId:string,own:boolean,page:number){
  return {items:items.slice(0,12),hasMore:items.length>12};
 }
 export async function samjiDetail(id:string,userId:string){
- const [document]=await rows<SamjiDocument>(getDb(),sql`select id,issue_date::text as date,title,content,source_name as "sourceName" from prayer_app.samji_documents where id=${id}::uuid and deleted_at is null`);
+ const [document]=await rows<SamjiDocument>(getDb(),sql`select id,issue_date::text as date,title,content,source_name as "sourceName",md5(jsonb_build_array(issue_date,title,content)::text) as revision from prayer_app.samji_documents where id=${id}::uuid and deleted_at is null`);
  if(!document)throw new DomainError('NOT_FOUND',404);
  const [saved]=await rows<SamjiSaved>(getDb(),sql`select version,answers,notes,updated_at::text as "updatedAt" from prayer_app.samji_records where document_id=${id}::uuid and owner_user_id=${userId}::uuid`);
  return {document,record:saved??{version:0,answers:{},notes:[],updatedAt:null}};
@@ -56,3 +56,19 @@ export async function saveSamji(id:string,userId:string,input:SamjiRecordInput){
 export async function samjiPdf(id:string){const [file]=await rows<{data:Buffer;name:string}>(getDb(),sql`select source_data as data,source_name as name from prayer_app.samji_documents where id=${id}::uuid and deleted_at is null`);if(!file)throw new DomainError('NOT_FOUND',404);return file;}
 
 export async function deleteSamji(id:string){const result=await rows<{id:string}>(getDb(),sql`update prayer_app.samji_documents set deleted_at=coalesce(deleted_at,now()) where id=${id}::uuid returning id`);if(!result.length)throw new DomainError('NOT_FOUND',404);return {id};}
+
+export async function updateSamji(id:string,input:z.infer<typeof DocumentUpdate>){
+ return getDb().transaction(async tx=>{
+  const [source]=await rows<{hash:string}>(tx,sql`select source_sha256 as hash from prayer_app.samji_documents where id=${id}::uuid and deleted_at is null`);
+  if(!source)throw new DomainError('NOT_FOUND',404);
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${input.date+':'+source.hash},0))`);
+  const [existing]=await rows<{content:SamjiBlock[];hash:string;revision:string}>(tx,sql`select content,source_sha256 as hash,md5(jsonb_build_array(issue_date,title,content)::text) as revision from prayer_app.samji_documents where id=${id}::uuid and deleted_at is null for update`);
+  if(!existing)throw new DomainError('NOT_FOUND',404);
+  if(existing.revision!==input.revision)throw new DomainError('DOCUMENT_CHANGED',409);
+  if(existing.content.length!==input.content.length||existing.content.some((b,i)=>b.id!==input.content[i].id||b.kind!==input.content[i].kind))throw new DomainError('INVALID_INPUT',400);
+  const [conflict]=await rows<{id:string}>(tx,sql`select id from prayer_app.samji_documents where issue_date=${input.date}::date and source_sha256=${existing.hash} and id<>${id}::uuid`);
+  if(conflict)throw new DomainError('DOCUMENT_DATE_CONFLICT',409);
+  await tx.execute(sql`update prayer_app.samji_documents set issue_date=${input.date}::date,title=${input.title},content=${JSON.stringify(input.content)}::jsonb where id=${id}::uuid`);
+  return {id};
+ });
+}

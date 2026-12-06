@@ -23,3 +23,5 @@
 .samji-issue-heading{display:flex;justify-content:space-between;align-items:center;gap:16px}.samji-issue-heading strong{font-size:1.2rem;color:#315365}.samji-issue-heading time{margin:0;text-align:right;white-space:nowrap}
 
 .samji-list-row{display:flex;align-items:center;gap:10px;min-width:0}.samji-list-row .samji-list-item{flex:1;min-width:0}.samji-list-delete{flex:none;min-height:44px;padding:8px 12px;border:1px solid #e2c5c5;border-radius:10px;background:#fff;color:#a33b3b;font:inherit;font-size:14px;cursor:pointer}.samji-list-delete:disabled{opacity:.5}
+
+.samji-list-actions{display:flex;flex-direction:column;gap:6px;flex:none}.samji-list-edit{min-height:44px;padding:8px 12px;border:1px solid #bad3da;border-radius:10px;background:#fff;color:#007f9c;font:inherit;font-size:14px;cursor:pointer}.samji-list-edit:disabled{opacity:.5}
