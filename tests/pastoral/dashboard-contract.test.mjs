@@ -27,6 +27,6 @@ test('recent activity accepts page navigation and includes pastoral submissions'
  const s=read('src/features/admin/hub-service.ts'); assert.ok(s.includes('pastoral_reports')); assert.ok(s.includes('activityPagination')); assert.ok(s.includes('offset'));
  const ui=read('components/admin/AdminHubDashboard.tsx'); assert.ok(ui.includes('최근 활동 페이지')); assert.ok(ui.includes('다음'));
 });
-test('admin report confirmation uses an explicit versioned mutation after loading',()=>{
- const s=read('components/pastoral/ReportDetail.tsx'); assert.ok(s.includes('/review')); assert.ok(s.includes('expectedVersion')); assert.ok(s.includes('"POST"'));
+test('admin report confirmation is a versioned mutation triggered by its button',()=>{
+ const s=read('components/pastoral/ReportDetail.tsx'); assert.ok(s.includes('/review')); assert.ok(s.includes('expectedVersion')); assert.match(s,/jsonBody\(["']POST["']/);assert.ok(s.includes('onClick={()=>void confirmReview()}'));assert.ok(!s.includes('reviewRetry'));assert.ok(!s.includes('successful admin screen load acknowledges'));
 });

@@ -55,7 +55,8 @@
 .pastoral-reading-wide { grid-column:1/-1; }
 .pastoral-reading-attendees { display:flex; flex-wrap:wrap; gap:8px; }
 .pastoral-reading-attendees span { max-width:100%; padding:5px 12px; background:#f1f5f7; border-radius:20px; color:#3d535c; font-size:.95rem; overflow-wrap:anywhere; }
-.pastoral-reading-footer { margin-top:28px; }
+.pastoral-reading-footer { margin-top:28px; display:flex; gap:10px; }
+.pastoral-reading-footer>button { flex:1; min-width:0; }
 .pastoral .pastoral-reading-footer .primary-button { width:100%; min-height:46px; background:#007f9c; }
 .pastoral-report-more { position:relative; margin-left:auto; }
 .pastoral .pastoral-report-more>summary { list-style:none; display:grid; place-items:center; padding:0; width:40px; height:40px; border-radius:8px; color:#74858d; font-size:1.5rem; }
@@ -82,3 +83,4 @@
   .pastoral-reading-summary-top { gap:10px; }
   .pastoral-reading-summary h3 { font-size:1.25rem; }
 }
+

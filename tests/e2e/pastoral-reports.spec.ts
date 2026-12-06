@@ -275,10 +275,10 @@ test.describe("private pastoral reports", () => {
       await login(admin, "admin");
       await admin.route(`**${endpoint}`, route => route.fulfill({ status: 503, json: { code: "PASTORAL_UNAVAILABLE" } }));
       await admin.goto(`/admin/pastoral-reports?id=${value.id}`);
-      await expect(admin.getByRole("button", { name: "확인 다시 저장", exact: true })).toBeVisible();
+      await expect(admin.locator(".pastoral-reading-pending")).toHaveText("미확인");await admin.getByRole("button",{name:"확인",exact:true}).click();await expect(admin.getByRole("button", { name: "확인 다시 저장", exact: true })).toBeVisible();
       await page.evaluate(() => window.dispatchEvent(new Event("focus"))); await expect(receipt).toHaveCount(0);
       await admin.unroute(`**${endpoint}`); await admin.getByRole("button", { name: "확인 다시 저장", exact: true }).click();
-      await expect(admin.locator(".pastoral-detail")).toContainText("관리자 확인 완료");
+      await expect(admin.locator(".pastoral-detail .pastoral-reading-reviewed")).toHaveText("확인");
       await page.clock.runFor(30000); await expect(receipt).toBeVisible();
       for (const width of [360, 1280]) {
         await page.setViewportSize({ width, height: 900 }); await expectNoOverflow(page);
@@ -290,7 +290,7 @@ test.describe("private pastoral reports", () => {
       expect((await page.request.post(`/api/pastoral/reports/${value.id}/edits`, { data: change })).status()).toBe(201);
       expect((await page.request.post(`/api/pastoral/reports/${value.id}/edits/${change.id}/publish`)).status()).toBe(200);
       await page.evaluate(() => window.dispatchEvent(new Event("focus"))); await expect(receipt).toHaveCount(0);
-      await admin.reload(); await expect(admin.locator(".pastoral-detail")).toContainText("관리자 확인 완료");
+      await admin.reload();await expect(admin.locator(".pastoral-reading-pending")).toHaveText("미확인");await admin.getByRole("button",{name:"확인",exact:true}).click();await expect(admin.locator(".pastoral-detail .pastoral-reading-reviewed")).toHaveText("확인");
       await page.evaluate(() => window.dispatchEvent(new Event("focus"))); await expect(receipt).toBeVisible();
     } finally { await ctx.close(); }
   });
@@ -319,16 +319,16 @@ test.describe("private pastoral reports", () => {
     await loginAs(page, "leader"); const value = await submitted(page.request);
     const ctx = await browser.newContext(), admin = await ctx.newPage();
     try {
-      await login(admin, "admin"); await admin.goto(`/admin/pastoral-reports?id=${value.id}`);
-      await expect(admin.locator(".pastoral-detail")).toContainText("관리자 확인 완료");
-      await expect(admin.locator(".pastoral-meta")).not.toContainText("제출일시");
+      await login(admin, "admin"); await admin.goto(`/admin/pastoral-reports?id=${value.id}`);await admin.getByRole("button",{name:"확인",exact:true}).click();
+      await expect(admin.locator(".pastoral-detail .pastoral-reading-reviewed")).toHaveText("확인");
+      await expect(admin.locator(".pastoral-reading-summary")).not.toContainText("제출일시");await admin.locator(".pastoral-report-more>summary").click();
       await admin.getByRole("button", { name: "목양지 수정", exact: true }).click();
       await admin.getByLabel("기타", { exact: true }).fill("관리자 정정");
       await admin.getByRole("button", { name: "수정 저장", exact: true }).click();
       await expect(admin.locator(".pastoral-detail")).toContainText("관리자 정정");
       const report = (await (await page.request.get(`/api/pastoral/reports/${value.id}`)).json()).report;
       expect(report.authorId).toBe(ids.leader); expect(report.submittedBy).toBe(accounts.leader.name); expect(report.version).toBe(1);
-      admin.once("dialog", dialog => dialog.accept()); await admin.getByRole("button", { name: "목양지 삭제", exact: true }).click();
+      await admin.locator(".pastoral-report-more>summary").click();admin.once("dialog", dialog => dialog.accept()); await admin.getByRole("button", { name: "목양지 삭제", exact: true }).click();
       expect((await page.request.get(`/api/pastoral/reports/${value.id}`)).status()).toBe(404);
     } finally { await ctx.close(); }
   });

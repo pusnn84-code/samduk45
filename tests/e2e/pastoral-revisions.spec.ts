@@ -33,7 +33,7 @@ test("administrator can revise a historical photo without member-creation privil
     expect((await page.request.get("/api/pastoral/compose")).status()).toBe(403);
     expect((await page.request.post("/api/pastoral/submit", { data: { id: randomUUID(), form: {} } })).status()).toBe(403);
     await page.goto(`/admin/pastoral-reports?id=${id}`);
-    await expect(page.locator(".pastoral-detail:visible")).toContainText("관리자 확인 완료");
+    await expect(page.locator(".pastoral-reading-pending:visible")).toHaveText("미확인");await page.getByRole("button",{name:"확인",exact:true}).click();await expect(page.locator(".pastoral-reading-reviewed:visible")).toHaveText("확인");
     await page.locator(".pastoral-report-more>summary:visible").click();
     await page.getByRole("button", { name: "목양지 수정", exact: true }).click();
     await page.getByLabel("원본사진.png 유지", { exact: true }).uncheck();
@@ -73,3 +73,4 @@ test("administrator can revise a historical photo without member-creation privil
     await db.end();
   }
 });
+

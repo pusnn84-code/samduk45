@@ -12,7 +12,7 @@ function disposableDb() {
   if(process.env.CI!=="true" || !["localhost","127.0.0.1"].includes(url.hostname) || url.pathname!=="/prayer_e2e") throw new Error("DISPOSABLE_DATABASE_REQUIRED");
   return postgres(url.toString(),{ssl:"require",prepare:false,max:1});
 }
-const form = (other="") => ({noMeeting:false,noMeetingReason:"",meetings:[],sharing:[],news:[],leaderPrayer:"",other});
+const form = (other="") => ({noMeeting:true,noMeetingReason:"검증용 모임 없음",meetings:[],sharing:[],news:[],leaderPrayer:"",other});
 
 test.describe("administrator metrics and review lifecycle",()=>{
   test.skip(process.env.E2E_DATABASE_READY!=="1","Disposable TLS CI database required");
@@ -122,12 +122,11 @@ test.describe("administrator metrics and review lifecycle",()=>{
       if(existing){requestId=existing.id;originalEnabled=existing.enabled;await db`update prayer_app.pastoral_requests set enabled=true where id=${requestId}`;}
       else {requestId=randomUUID();createdRequest=true;await db`insert into prayer_app.pastoral_requests(id,year,month) values(${requestId},${year},${month})`;}
       await db`insert into prayer_app.sams(id,name,leader_name) values(${samId},'989-1','집계리더검증')`;
-      const payload={id,requestId,samId,writtenDate:today,method:'form',form:form('PRIVATE_REPORT_BODY'),files:[]};
-      expect((await page.request.post('/api/pastoral/reports',{data:payload})).status()).toBe(201);
-      expect((await page.request.post('/api/pastoral/reports',{data:{...payload,id:draftId}})).status()).toBe(201);
+      // Seed historical drafts directly: administrators cannot submit as an unassigned leader.
+      for(const reportId of [id,draftId])await db`insert into prayer_app.pastoral_reports(id,request_id,sam_id,author_user_id,sam_name,village,leader_name,submitted_by,written_date,method,form,files,fingerprint) values(${reportId},${requestId},${samId},${e2eAccounts.admin.userId},'989-1','989','집계리더검증','집계리더검증',${today},'form',${db.json(form('PRIVATE_REPORT_BODY'))},'[]'::jsonb,${'0'.repeat(64)})`;
       expect((await getHub()).pastoral.unreviewed).toBe(before.pastoral.unreviewed);
       expect((await page.request.post(`/api/admin/pastoral/reports/${id}/review`,{data:{expectedVersion:0}})).status()).toBe(409);
-      expect((await page.request.post(`/api/pastoral/reports/${id}/publish`)).status()).toBe(200);
+      await db`update prayer_app.pastoral_reports set submitted_at=now() where id=${id}`;
       const submitted=await getHub();expect(submitted.pastoral.unreviewed).toBe(before.pastoral.unreviewed+1);
       expect(submitted.recentActivity.some((r:{kind:string;href:string})=>r.kind==='pastoral_report' && r.href.endsWith(id))).toBe(true);
       expect(JSON.stringify(submitted)).not.toContain('PRIVATE_REPORT_BODY');
@@ -145,12 +144,12 @@ test.describe("administrator metrics and review lifecycle",()=>{
       // Simulate acknowledgement failing: details remain readable and dashboard remains unread.
       await page.route(`**${endpoint}`,r=>r.fulfill({status:503,json:{code:'PASTORAL_UNAVAILABLE'}}));
       await page.goto(`/admin/pastoral-reports?id=${id}`);
-      await expect(page.locator('.pastoral-detail')).toContainText('PRIVATE_REPORT_BODY');
-      await expect(page.getByRole('button',{name:'확인 다시 저장',exact:true})).toBeVisible();
+      await expect(page.locator('.pastoral-detail:visible')).toContainText('PRIVATE_REPORT_BODY');
+      await expect(page.locator('.pastoral-reading-pending:visible')).toHaveText('미확인');expect((await detail()).isReviewed).toBe(false);await page.getByRole('button',{name:'확인',exact:true}).click();await expect(page.getByRole('button',{name:'확인 다시 저장',exact:true})).toBeVisible();
       expect((await getHub()).pastoral.unreviewed).toBe(submitted.pastoral.unreviewed);
       await page.unroute(`**${endpoint}`);
       await page.getByRole('button',{name:'확인 다시 저장',exact:true}).click();
-      await expect(page.locator('.pastoral-detail')).toContainText('관리자 확인 완료');
+      await expect(page.locator('.pastoral-detail:visible .pastoral-reading-reviewed')).toHaveText('확인');
       expect((await getHub()).pastoral.unreviewed).toBe(before.pastoral.unreviewed);
       const review=await db`select reviewed_version,reviewed_at,reviewed_by from prayer_app.pastoral_reports where id=${id}`;
       expect((await page.request.post(endpoint,{data:{expectedVersion:0}})).status()).toBe(200);
@@ -164,13 +163,13 @@ test.describe("administrator metrics and review lifecycle",()=>{
       expect((await page.request.post(endpoint,{data:{expectedVersion:0}})).status()).toBe(409);
       expect((await detail()).isReviewed).toBe(false);
       await page.goto('/admin/pastoral-reports?unreviewed=1');
-      const history=page.locator('.pastoral-history');
-      await expect(history.getByRole('checkbox',{name:'미확인 목양지만 보기'})).toBeChecked();
+      const history=page.locator('.pastoral-history:visible');
+      await expect(history.getByRole('checkbox',{name:'미확인만 보기'})).toBeChecked();
       await history.getByRole('button',{name:/989-1.*목양지 보기/}).click();
-      await expect(page.locator('.pastoral-detail')).toContainText('REVISED_PRIVATE_BODY');
-      await expect(page.locator('.pastoral-detail')).toContainText('관리자 확인 완료');
-      await expect(page.locator('.pastoral-detail').getByText('제출일시',{exact:true})).toHaveCount(0);
-      await expect(page.locator('.pastoral-detail').getByText('제출 방법',{exact:true})).toHaveCount(0);
+      await expect(page.locator('.pastoral-detail:visible')).toContainText('REVISED_PRIVATE_BODY');await expect(page.locator('.pastoral-reading-pending:visible')).toHaveText('미확인');await page.getByRole('button',{name:'확인',exact:true}).click();
+      await expect(page.locator('.pastoral-detail:visible .pastoral-reading-reviewed')).toHaveText('확인');
+      await expect(page.locator('.pastoral-detail:visible').getByText('제출일시',{exact:true})).toHaveCount(0);
+      await expect(page.locator('.pastoral-detail:visible').getByText('제출 방법',{exact:true})).toHaveCount(0);
       await page.setViewportSize({width:360,height:820});await expectNoOverflow(page);
       await page.screenshot({path:info.outputPath('pastoral-reviewed-360.png'),fullPage:true});
       expect((await getHub()).pastoral.unreviewed).toBe(before.pastoral.unreviewed);
