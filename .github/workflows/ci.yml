@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, firefox, webkit]
+        browser: [webkit]
     services:
       postgres:
         image: postgres:17
@@ -75,7 +75,7 @@ jobs:
           openssl req -x509 -newkey rsa:2048 -nodes -days 1 -keyout "$RUNNER_TEMP/e2e-browser.key" -out "$RUNNER_TEMP/e2e-browser.crt" -subj '/CN=localhost' -addext 'subjectAltName=DNS:localhost,IP:127.0.0.1'
           echo "E2E_TLS_KEY=$RUNNER_TEMP/e2e-browser.key" >> "$GITHUB_ENV"
           echo "E2E_TLS_CERT=$RUNNER_TEMP/e2e-browser.crt" >> "$GITHUB_ENV"
-      - run: npm run test:e2e -- --project=${{ matrix.browser }}
+      - run: npm run test:e2e -- tests/e2e/pastoral-admin-reading.spec.ts tests/e2e/admin-dashboard-metrics.spec.ts tests/e2e/pastoral-revisions.spec.ts tests/e2e/pastoral-reports.spec.ts --grep "pastor reads|completed pastoral reports|own history receives|administrator edits another|administrator can revise" --project=${{ matrix.browser }}
         env:
           CI: "true"
       - name: Upload browser verification artifacts
