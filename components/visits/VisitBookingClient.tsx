@@ -23,9 +23,20 @@ export function VisitBookingClient({requesterName,isAdmin=false,onSelectVisit,on
  function select(date:string){setSelectedDate(date);setForm(null);setEditingId(null);setError("");}
  function changed(){setRefreshKey(value=>value+1);setForm(null);setEditingId(null);onChanged?.();}
  async function remove(entry:CalendarEntry) {
-  if(busy||!entry.seriesId||!window.confirm(isRepeating(entry)?"이 반복 일정 전체를 삭제할까요?":"이 일정을 삭제할까요?"))return;
+  if(busy||!isAdmin)return;
+  const label=entry.kind==="visit"?"심방일정":"목회일정";
+  const message=isRepeating(entry)?`“${entryTitle(entry)}” 반복 목회일정 전체를 삭제할까요?`:`${entry.startDate??entry.date} ${entryTitle(entry)} ${label}을 삭제할까요?`;
+  if(!window.confirm(message))return;
   setBusy(true);setError("");
-  try{await fetchJson("/api/admin/ministry-schedules",{method:"DELETE",headers:{"content-type":"application/json"},body:JSON.stringify({id:entry.seriesId})});changed();}
+  try{
+   if(entry.kind==="visit")await fetchJson("/api/admin/visits/"+entry.id,{method:"DELETE"});
+   else {
+    if(!entry.seriesId)throw new Error("MISSING_SCHEDULE_ID");
+    await fetchJson("/api/admin/ministry-schedules",{method:"DELETE",headers:{"content-type":"application/json"},body:JSON.stringify({id:entry.seriesId})});
+   }
+   setEntries(current=>current.filter(item=>entry.kind==="visit"?item.id!==entry.id:item.seriesId!==entry.seriesId));
+   changed();
+  }
   catch{setError("일정을 삭제하지 못했습니다. 다시 시도해 주세요.");}finally{setBusy(false);}
  }
  async function changeStatus(entry:CalendarEntry){
@@ -42,8 +53,11 @@ export function VisitBookingClient({requesterName,isAdmin=false,onSelectVisit,on
     <p>{displayTime(entry.time,entry.allDay)}{entry.kind==="visit"?" · 심방":isRepeating(entry)?" · "+(entry.repeat==="biweekly"?"격주 ":"매주 ")+new Intl.DateTimeFormat("ko-KR",{weekday:"long",timeZone:"Asia/Seoul"}).format(new Date(entry.startDate+"T00:00:00+09:00")):""}{isRepeating(entry)&&entry.repeatUntil?" · "+entry.repeatUntil.replaceAll("-", ". ")+"까지":""}</p>
     {entry.startDate&&entry.endDate&&entry.endDate!==entry.startDate&&<p className="schedule-date-range">{entry.startDate} ~ {entry.endDate}</p>}
     {entry.location&&<p>{entry.location}</p>}
+    <div className="visit-register-actions">
     {entry.kind==="visit"&&(isAdmin||entry.canEdit)&&<button className="text-button" type="button" onClick={()=>{setForm(null);if(isAdmin&&onSelectVisit)onSelectVisit(entry.id);else setEditingId(entry.id);}}>{isAdmin&&onSelectVisit?"신청 관리":"수정"}</button>}
-    {isAdmin&&entry.kind==="ministry"&&<div className="visit-register-actions"><button type="button" className="text-button" disabled={busy} onClick={()=>void changeStatus(entry)}>{entry.status==="requested"?"확정으로 변경":"대기로 변경"}{isRepeating(entry)?" (반복 전체)":""}</button><button type="button" className="text-button" disabled={busy} onClick={()=>void remove(entry)}>{isRepeating(entry)?"반복 일정 삭제":"일정 삭제"}</button></div>}
+    {isAdmin&&entry.kind==="ministry"&&<button type="button" className="text-button" disabled={busy} onClick={()=>void changeStatus(entry)}>{entry.status==="requested"?"확정으로 변경":"대기로 변경"}{isRepeating(entry)?" (반복 전체)":""}</button>}
+    {isAdmin&&<button type="button" className="text-button danger-button" disabled={busy} onClick={()=>void remove(entry)}>{isRepeating(entry)?"반복 전체 삭제":"삭제"}</button>}
+    </div>
    </article>)}
    {!entries.some(entry=>entry.date===selectedDate)&&<p className="helper-text">등록된 일정이 없습니다.</p>}
    {error&&<p role="alert" className="error-text">{error}</p>}

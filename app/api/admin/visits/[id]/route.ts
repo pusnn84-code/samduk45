@@ -5,9 +5,10 @@ import { requireAdmin } from "../../../../../src/features/admin/service";
 import { getCurrentSessionUser } from "../../../../../src/features/auth/http-session";
 import { dbVisitAdminRepository } from "../../../../../src/features/visits/admin-service";
 import { VisitDetailsPatch, updateInternalVisit, dbInternalVisits } from "../../../../../src/features/visits/internal-calendar";
+import { checkOrigin, ReportError } from "../../../../../src/features/pastoral/policy";
 import { DomainError } from "../../../../../src/lib/http";
 function errorResponse(error: unknown) {
-  if (error instanceof DomainError) return NextResponse.json({ code: error.code }, { status: error.status });
+  if (error instanceof DomainError || error instanceof ReportError) return NextResponse.json({ code: error.code }, { status: error.status, headers: { "Cache-Control": "private, no-store" } });
   throw error;
 }
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
@@ -31,13 +32,14 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     return NextResponse.json({ status: "ok" });
   } catch (error) { return errorResponse(error); }
 }
-export async function DELETE(_request: Request, context: { params: Promise<{ id: string }> }) {
+export async function DELETE(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
     requireAdmin(await getCurrentSessionUser());
+    checkOrigin(request);
     const parsed = z.uuid().safeParse((await context.params).id);
     if (!parsed.success) return NextResponse.json({ code: "INVALID_INPUT" }, { status: 400 });
     await dbInternalVisits.delete(parsed.data);
     scheduleCalendarExport();
-    return NextResponse.json({ status: "ok" });
+    return NextResponse.json({ status: "ok" }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) { return errorResponse(error); }
 }
