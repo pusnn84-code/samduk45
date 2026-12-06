@@ -27,3 +27,5 @@
 .samji-list-actions{display:flex;flex-direction:column;gap:6px;flex:none}.samji-list-edit{min-height:44px;padding:8px 12px;border:1px solid #bad3da;border-radius:10px;background:#fff;color:#007f9c;font:inherit;font-size:14px;cursor:pointer}.samji-list-edit:disabled{opacity:.5}
 
 .samji-app .samji-list-edit,.samji-app .samji-list-delete{min-height:36px;height:36px;padding:6px 10px}.samji-list-row{gap:9px}
+
+.samji-scripture{display:grid;gap:12px;font-size:var(--samji-font,20px);line-height:1.75}.samji-scripture-reference{font-size:.85em;font-weight:600;color:#546c78;margin-bottom:4px}.samji-scripture-verse{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:10px;align-items:baseline}.samji-scripture-verse.without-number{display:block}.samji-scripture-number{font-size:.82em;color:#6c7d82;font-variant-numeric:tabular-nums;min-width:20px}.samji-scripture-text{white-space:normal;word-break:keep-all;overflow-wrap:anywhere}

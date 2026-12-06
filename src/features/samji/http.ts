@@ -1,5 +1,6 @@
 import {NextResponse} from 'next/server';
 import {z} from 'zod';
+import {samjiScriptureLayouts} from './scripture-layout-server';
 import {getCurrentSessionUser} from '../auth/http-session';
 import {DomainError} from '../../lib/http';
 import {checkOrigin,readLimited,ReportError} from '../pastoral/policy';
@@ -25,7 +26,7 @@ export async function create(request:Request){
   return json(await createSamji(u.id,input.data,name,data),201);
  }catch(e){return failure(e);}
 }
-export async function detail(_request:Request,context:Context){try{const u=await user();return json(await samjiDetail(await id(context),u.id));}catch(e){return failure(e);}}
+export async function detail(_request:Request,context:Context){try{const u=await user();const result=await samjiDetail(await id(context),u.id);return json({...result,scriptureLayouts:await samjiScriptureLayouts(result.document.content??[])});}catch(e){return failure(e);}}
 export async function save(request:Request,context:Context){try{const u=await user();checkOrigin(request);if(!request.headers.get('content-type')?.startsWith('application/json'))return json({code:'INVALID_CONTENT_TYPE'},415);
  let body:unknown;try{body=JSON.parse(new TextDecoder().decode(await readLimited(request,300000)));}catch(e){if(e instanceof ReportError)throw e;return json({code:'INVALID_INPUT'},400);}
  const input=RecordInput.safeParse(body);if(!input.success)return json({code:'INVALID_INPUT'},400);return json(await saveSamji(await id(context),u.id,input.data));
