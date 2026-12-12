@@ -154,7 +154,7 @@ export function VisitRequestPanel({
 
         {dateAvailable && (
           <div className="visit-start-time-guidance" id="visit-start-time-guidance" aria-live="polite">
-            <p>{isAdmin ? "오전 또는 오후를 선택하고 대기 또는 확정으로 저장해 주세요." : "오전 또는 오후를 선택해 주세요. 목사님이 확인 후 일정을 확정합니다."}</p>
+            <p>{isAdmin ? "시간을 입력하고 대기 또는 확정으로 저장해 주세요." : "희망 시간을 입력해 주세요. 목사님이 확인 후 일정을 확정합니다."}</p>
           </div>
         )}
 

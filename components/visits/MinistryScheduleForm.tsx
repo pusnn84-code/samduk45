@@ -4,7 +4,7 @@ import {fetchJson} from "../../src/lib/fetch-json";
 import {ScheduleDates,ScheduleTime,ScheduleStatus} from "./ScheduleFields";
 export function MinistryScheduleForm({date,onSuccess,onClose}:{date:string;onSuccess:()=>void;onClose:()=>void}){
  const [status,setStatus]=useState<"requested"|"confirmed">("confirmed");
- const [busy,setBusy]=useState(false),[error,setError]=useState(""),[start,setStart]=useState(date),[end,setEnd]=useState(date),[time,setTime]=useState("오후"),[allDay,setAllDay]=useState(false),[repeat,setRepeat]=useState("none"),[until,setUntil]=useState("");
+ const [busy,setBusy]=useState(false),[error,setError]=useState(""),[start,setStart]=useState(date),[end,setEnd]=useState(date),[time,setTime]=useState("14:00"),[allDay,setAllDay]=useState(false),[repeat,setRepeat]=useState("none"),[until,setUntil]=useState("");
  async function submit(event:FormEvent<HTMLFormElement>){event.preventDefault();if(busy)return;const values=Object.fromEntries(new FormData(event.currentTarget).entries());setBusy(true);setError("");
  try{await fetchJson("/api/admin/ministry-schedules",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({title:values.title,location:values.location,startDate:start,eventEndDate:end,allDay,time:allDay?"":time,repeat,endDate:repeat!=="none"?(until||null):null,status})});onSuccess();}
  catch{setError("일정을 저장하지 못했습니다. 날짜 순서와 시간을 확인해 주세요. 반복 종료일은 시작일 이후여야 하며, 한 회 일정은 다음 반복일 전에 끝나야 합니다.");}finally{setBusy(false);}}
