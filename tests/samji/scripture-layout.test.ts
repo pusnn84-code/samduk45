@@ -1,5 +1,5 @@
 import {it,expect} from 'vitest';
-import {formatSamjiScripture,scriptureSpacing} from '../../src/features/samji/scripture-layout';
+import {formatSamjiScripture,scriptureSpacing,samjiScriptureSource} from '../../src/features/samji/scripture-layout';
 const verse19='오직 흠 없고 점 없는 어린 양 같은 그리스도의 보배로운 피로 된 것이니라';
 it('removes print line endings within each verse and repairs split words only against matching Bible characters',()=>{
  const source='베드로전서 1장 19-20절\n19 오직 흠 없고 점 없는 어린 양\n같은 그리스도의 보배로\n운 피로 된 것이니\n라\n20 그는 창세 전부터\n미리 알린 바 되신 이나';
@@ -16,4 +16,13 @@ it('retains intentional paragraphs for unnumbered notes and handles unavailable 
 });
 it('separates unnumbered API verses only when the complete character sequence matches the referenced passage',()=>{
  const value=formatSamjiScripture('베드로전서 1:19-20\n\n'+verse19+'\n다음 말씀입니다.',[{first:19,last:19,text:verse19},{first:20,last:20,text:'다음 말씀입니다.'}]);expect(value.paragraphs).toEqual([{number:'19',text:verse19},{number:'20',text:'다음 말씀입니다.'}]);
+});
+
+it('shows one section label and reference while retaining the stored source',()=>{
+ const raw='성경봉독\n베드로전서 1장 19절\n성경봉독\n베드로전서 1장 19절\n19 오직 흠 없고 점 없는 어린 양';
+ const value=formatSamjiScripture(samjiScriptureSource(raw,'성경봉독 · 베드로전서 1장 19절'));expect(value.reference).toBe('베드로전서 1장 19절');expect(value.paragraphs).toEqual([{number:'19',text:'오직 흠 없고 점 없는 어린 양'}]);expect(raw.match(/성경봉독/g)).toHaveLength(2);
+});
+it('keeps legacy heading references and multiple passages without removing verse text',()=>{
+ expect(samjiScriptureSource('19 같은 말씀','성경통독 · 베드로전서 1장 19절')).toBe('베드로전서 1장 19절\n19 같은 말씀');
+ const raw='성경봉독\n베드로전서 1장 22절, 4장 8-11절\n성경봉독\n베드로전서 1장 22절, 4장 8-11절\n1:22 서로 사랑하라\n4:8-11\n8 뜨겁게 서로 사랑하라';const value=samjiScriptureSource(raw);expect(value.match(/베드로전서/g)).toHaveLength(1);expect(value).toContain('1:22 서로 사랑하라');expect(value).toContain('4:8-11');expect(value).toContain('8 뜨겁게 서로 사랑하라');
 });

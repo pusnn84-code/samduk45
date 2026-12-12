@@ -2,7 +2,7 @@ import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import type {SamjiBlock} from './policy';
 import {scriptureVerseText} from '../../content/scripture-segments';
-import {formatSamjiScripture,samjiScriptureReference,type SamjiScriptureLayout} from './scripture-layout';
+import {formatSamjiScripture,samjiScriptureReference,samjiScriptureSource,type SamjiScriptureLayout} from './scripture-layout';
 type Row=[number,number,string];
 const books=new Map<number,Promise<Row[][]>>();
 async function layout(text:string){
@@ -15,5 +15,5 @@ async function layout(text:string){
  }catch{return formatSamjiScripture(text);}
 }
 export async function samjiScriptureLayouts(content:SamjiBlock[]):Promise<Record<string,SamjiScriptureLayout>>{
- return Object.fromEntries(await Promise.all(content.filter(b=>b.kind==='scripture'&&typeof b.text==='string').map(async b=>[b.id,await layout(b.text)] as const)));
+ return Object.fromEntries(await Promise.all(content.filter(b=>b.kind==='scripture'&&typeof b.text==='string').map(async b=>[b.id,await layout(samjiScriptureSource(b.text,b.heading))] as const)));
 }

@@ -19,8 +19,8 @@ test('PDF review, inline answers, private notes, optimistic saves, score display
   await uploader.getByLabel('찬송가 번호',{exact:true}).fill('246');
   await uploader.getByLabel('찬송가 제목',{exact:true}).fill('나 가나안 땅 귀한 성에');
   const sent=page.waitForResponse(r=>r.url().endsWith('/api/samji')&&r.request().method()==='POST');await uploader.getByRole('button',{name:'확인한 자료 게시하기',exact:true}).click();const response=await sent;expect(response.status()).toBe(201);id=(await response.json()).id;
-  await expect(page.getByRole('heading',{name:'샘지 기능 검증',exact:true})).toBeVisible();await expect(page.getByText('후렴',{exact:false})).toContainText('후렴');
-  await page.getByRole('button',{name:'악보 보기',exact:true}).click();const dialog=page.getByRole('dialog',{name:'246장 찬송가 악보',exact:true});await expect(dialog).toBeVisible();
+  await expect(page.getByRole('heading',{name:'샘지 기능 검증',exact:true})).toBeVisible();await expect(page.locator('.samji-hymn h4,.samji-lyrics')).toHaveCount(0);await expect(page.locator('.samji-hymn').getByRole('img',{name:'찬양 악보',exact:true}).first()).toBeVisible();await expect(page.locator('.samji-hymn')).not.toContainText('나 가나안 땅 귀한 성에');
+  await page.getByRole('button',{name:'찬양 악보 크게 보기 1',exact:true}).click();const dialog=page.getByRole('dialog',{name:'246장 찬송가 악보',exact:true});await expect(dialog).toBeVisible();
   await expect.poll(async()=>await dialog.locator('img').first().evaluate((e:HTMLImageElement)=>e.naturalWidth)).toBeGreaterThan(0);await dialog.getByRole('button',{name:'닫기',exact:true}).click();
   const member=await memberContext.newPage();await member.setViewportSize({width:390,height:844});await login(member);await member.goto('/samji');
   const dateRow=member.locator('.samji-list-item[data-document-id="'+id+'"]');await expect(dateRow.getByRole('heading',{name:'2026. 11. 22',exact:true})).toBeVisible();await expect(dateRow).not.toContainText('샘지 기능 검증');await member.locator('.samji-list-item[data-document-id="'+id+'"]').click();

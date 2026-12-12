@@ -13,12 +13,12 @@ test('existing PDF scripture wraps naturally per verse without changing stored s
  const book=JSON.parse(await readFile('data/scripture-library/bible/60.json','utf8')) as [number,number,string][][];
  const verse=(n:number)=>scriptureVerseText(book[0].find(([a,b,text])=>a<=n&&b>=n&&scriptureVerseText(text))![2]);
  const words=[18,19,20].map(verse);expect(words[1]).toContain('것이니라');
- const raw='베드로전서 1장 18-20절\n18 '+words[0].replace('은이나 금','\n은이나 금')+'\n19 '+words[1].replace('보배로운','보배로\n운').replace('것이니라','것이니\n라')+'\n20 '+words[2].replace('나타내신','나타\n내신');
- const content=[{id:q,kind:'question',heading:'마음을 여는 시간',text:'오늘 받은 은혜는 무엇인가요?'},{id:scriptureId,kind:'scripture',heading:'성경봉독',text:raw}];
+ const raw='성경봉독\n베드로전서 1장 18-20절\n성경봉독\n베드로전서 1장 18-20절\n18 '+words[0].replace('은이나 금','\n은이나 금')+'\n19 '+words[1].replace('보배로운','보배로\n운').replace('것이니라','것이니\n라')+'\n20 '+words[2].replace('나타내신','나타\n내신');
+ const content=[{id:q,kind:'question',heading:'마음을 여는 시간',text:'오늘 받은 은혜는 무엇인가요?'},{id:scriptureId,kind:'scripture',heading:'성경봉독 · 베드로전서 1장 18-20절',text:raw}];
  try{
   await db`insert into prayer_app.samji_documents(id,author_user_id,issue_date,title,content,source_name,source_sha256,source_data) values(${id},${e2eAccounts.admin.userId},'2026-12-06','성경 줄바꿈 검증',${db.json(content)},'synthetic.pdf',${createHash('sha256').update(id).digest('hex')},${Buffer.from('%PDF-1.4\n%%EOF')})`;
   await login(page,'member');await page.goto('/samji');await page.locator('.samji-list-item[data-document-id="'+id+'"]').click();
-  const reading=page.getByRole('region',{name:'성경 본문',exact:true});
+  const reading=page.getByRole('region',{name:'성경 본문',exact:true});await expect(page.getByRole('heading',{name:'성경봉독',exact:true})).toHaveCount(1);await expect(reading.getByText('베드로전서 1장 18-20절',{exact:true})).toHaveCount(1);await expect(reading).not.toContainText('성경봉독');
   await expect(reading.locator('.samji-scripture-number')).toHaveText(['18','19','20']);
   for(let i=0;i<words.length;i++)expect(await reading.locator('.samji-scripture-text').nth(i).textContent()).toBe(words[i]);
   expect((await(await page.request.get('/api/samji/'+id)).json()).document.content[1].text).toBe(raw);

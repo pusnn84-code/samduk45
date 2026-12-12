@@ -1,6 +1,6 @@
-import {formatSamjiScripture,type SamjiScriptureLayout} from '../../src/features/samji/scripture-layout';
-export function SamjiScripture({text,layout}:{text:string;layout?:SamjiScriptureLayout}){
- const value=layout??formatSamjiScripture(text);
+import {formatSamjiScripture,samjiScriptureSource,type SamjiScriptureLayout} from '../../src/features/samji/scripture-layout';
+export function SamjiScripture({text,heading,layout}:{text:string;heading?:string;layout?:SamjiScriptureLayout}){
+ const value=layout??formatSamjiScripture(samjiScriptureSource(text,heading));
  return <div className="samji-scripture" role="region" aria-label="성경 본문">
   {value.reference&&<div className="samji-scripture-reference">{value.reference}</div>}
   {value.paragraphs.map((p,i)=><div className={'samji-scripture-verse'+(p.number?'':' without-number')} key={i}>

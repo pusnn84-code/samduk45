@@ -2,6 +2,21 @@ import {parseWordReference} from '../year-word/reference';
 export type SamjiScriptureParagraph={number:string|null;text:string};
 export type SamjiScriptureLayout={reference:string;paragraphs:SamjiScriptureParagraph[]};
 export type CanonicalVerse={first:number;last:number;text:string};
+/** Remove repeated section labels and references for display, never from saved content. */
+export function samjiScriptureSource(source:string,heading=''){
+ const label=/^성경\s*(?:봉독|통독|본문)\s*[·:：-]?\s*/u;
+ const lines=source.replace(/\r\n?/g,'\n').split('\n').map(line=>line.trim().replace(label,''));
+ const headingReference=label.test(heading.trim())?heading.trim().replace(label,''):'';
+ if(headingReference&&!lines.some(line=>line.replace(/\s/g,'')===headingReference.replace(/\s/g,'')))lines.unshift(headingReference);
+ const seen=new Set<string>();let preamble=true;
+ return lines.filter(line=>{
+  if(!line)return true;
+  if(preamble&&/^[가-힣]+\s*\d+\s*(?:장|편|:)/u.test(line)){
+   const key=line.replace(/\s/g,'');if(seen.has(key))return false;seen.add(key);
+  }else preamble=false;
+  return true;
+ }).join('\n');
+}
 export function samjiScriptureReference(source:string){
  const lines=source.replace(/\r\n?/g,'\n').split('\n');let checked=0;
  for(let i=0;i<lines.length&&checked<3;i++){const line=lines[i].trim();if(!line)continue;checked++;
@@ -20,6 +35,7 @@ export function scriptureSpacing(source:string,canonical:string){
  return source.replace(/\s*\n\s*/g,' ').replace(/[\t ]+/g,' ').trim();
 }
 export function formatSamjiScripture(source:string,canonical:CanonicalVerse[]=[]):SamjiScriptureLayout{
+ source=samjiScriptureSource(source);
  const header=samjiScriptureReference(source),paragraphs:SamjiScriptureParagraph[]=[];let current:SamjiScriptureParagraph|null=null,previous=0;
  const finish=()=>{if(current?.text.trim())paragraphs.push(current);current=null;};
  const lines=source.replace(/\r\n?/g,'\n').split('\n');
