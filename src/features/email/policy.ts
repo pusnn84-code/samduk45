@@ -21,6 +21,7 @@ function plainLabel(value: string | null | undefined, max: number): string {
 export function safeVisitTime(value: string | null | undefined): string | null {
   if (!value || value.length > 30) return null;
   const text = value.trim();
+  if (text === "오전" || text === "오후") return text;
   let h: number; let m: number;
   const clock = /^(\d{1,2}):(\d{2})(?::00)?$/u.exec(text);
   const korean = /^(오전|오후)\s*(\d{1,2})\s*시(?:\s*(\d{1,2})\s*분)?$/u.exec(text);

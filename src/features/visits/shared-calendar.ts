@@ -6,6 +6,7 @@ import {DomainError} from "../../lib/http";
 import {expandMinistry,legacyRecipient,samSuffix,timeSortKey,type CalendarEntry} from "./shared-calendar-policy";
 import {dateDistance,monthDates,validDate} from "./schedule-range";
 import {canEditVisit,type VisitEditor} from "./edit-policy";
+import {isSchedulePeriod} from "./schedule-period";
 export const CalendarMonth=z.string().regex(/^(20\d{2}|21\d{2})-(0[1-9]|1[0-2])$/);
 export const MinistryInput=z.object({
  status:z.enum(["requested","confirmed"]).optional(),
@@ -15,7 +16,7 @@ export const MinistryInput=z.object({
 }).strict().refine(x=>!x.endDate||x.endDate>=x.startDate)
  .refine(x=>!x.eventEndDate||(validDate(x.eventEndDate)&&dateDistance(x.startDate,x.eventEndDate)>=0&&dateDistance(x.startDate,x.eventEndDate)<=365))
  .refine(x=>x.repeat==="none"||dateDistance(x.startDate,x.eventEndDate??x.startDate)<(x.repeat==="biweekly"?14:7))
- .refine(x=>x.allDay||/^([01]\d|2[0-3]):[0-5]\d$/.test(x.time));
+ .refine(x=>x.allDay||isSchedulePeriod(x.time)||/^([01]\d|2[0-3]):[0-5]\d$/.test(x.time));
 const samJoin=and(eq(sams.isActive,true),sql`replace(replace(${sams.name},'샘',''),' ','')=replace(replace(${memberRoster.samLabel},'샘',''),' ','')`);
 const identity=(row:{name:string;sam:string|null;leaderName?:string|null})=>({
  recipientName:row.name,recipientSam:samSuffix(row.sam),...(row.leaderName?{recipientLeaderName:row.leaderName}:{})

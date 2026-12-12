@@ -4,7 +4,7 @@ import {fetchJson} from "../../src/lib/fetch-json";
 import {ScheduleDates,ScheduleTime,ScheduleStatus} from "./ScheduleFields";
 export function MinistryScheduleForm({date,onSuccess,onClose}:{date:string;onSuccess:()=>void;onClose:()=>void}){
  const [status,setStatus]=useState<"requested"|"confirmed">("confirmed");
- const [busy,setBusy]=useState(false),[error,setError]=useState(""),[start,setStart]=useState(date),[end,setEnd]=useState(date),[time,setTime]=useState("14:00"),[allDay,setAllDay]=useState(false),[repeat,setRepeat]=useState("none"),[until,setUntil]=useState("");
+ const [busy,setBusy]=useState(false),[error,setError]=useState(""),[start,setStart]=useState(date),[end,setEnd]=useState(date),[time,setTime]=useState("오후"),[allDay,setAllDay]=useState(false),[repeat,setRepeat]=useState("none"),[until,setUntil]=useState("");
  async function submit(event:FormEvent<HTMLFormElement>){event.preventDefault();if(busy)return;const values=Object.fromEntries(new FormData(event.currentTarget).entries());setBusy(true);setError("");
  try{await fetchJson("/api/admin/ministry-schedules",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({title:values.title,location:values.location,startDate:start,eventEndDate:end,allDay,time:allDay?"":time,repeat,endDate:repeat!=="none"?(until||null):null,status})});onSuccess();}
  catch{setError("일정을 저장하지 못했습니다. 날짜 순서와 시간을 확인해 주세요. 반복 종료일은 시작일 이후여야 하며, 한 회 일정은 다음 반복일 전에 끝나야 합니다.");}finally{setBusy(false);}}
@@ -12,7 +12,7 @@ export function MinistryScheduleForm({date,onSuccess,onClose}:{date:string;onSuc
  <label>일정 제목<input name="title" required maxLength={120} placeholder="예: 목요전도대" disabled={busy}/></label>
  <ScheduleStatus value={status} onChange={setStatus} disabled={busy}/>
  <ScheduleDates start={start} end={end} onStart={setStart} onEnd={setEnd} disabled={busy}/>
- <ScheduleTime type="time" required label="시간" value={time} onChange={setTime} allDay={allDay} onAllDay={setAllDay} disabled={busy}/>
+ <ScheduleTime required label="시간" value={time} onChange={setTime} allDay={allDay} onAllDay={setAllDay} disabled={busy}/>
  <label>장소<input name="location" maxLength={500} disabled={busy}/></label>
  <label>반복<select aria-label="반복" value={repeat} onChange={event=>setRepeat(event.target.value)} disabled={busy}><option value="none">반복 안 함</option><option value="weekly">매주 같은 요일</option><option value="biweekly">격주 (2주마다)</option></select></label>
  {repeat!=="none"&&<label>반복 종료일 (선택)<input aria-label="반복 종료일" type="date" min={start} value={until} onChange={event=>setUntil(event.target.value)} disabled={busy}/><small className="helper-text">이 날짜까지 반복합니다. 비워 두면 계속 반복합니다.</small></label>}

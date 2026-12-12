@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { shiftDate } from "../visits/schedule-range";
+import { isSchedulePeriod } from "../visits/schedule-period";
 
 export type CalendarExportSource = {
   kind: "visit" | "ministry"; id: string; title: string; location: string;
@@ -26,7 +27,7 @@ export function googleExportBody(source: CalendarExportSource) {
     ";UNTIL="+(allDay?source.repeatUntil.replaceAll("-",""):
       new Date(source.repeatUntil+"T23:59:59+09:00").toISOString().replaceAll("-","").replaceAll(":","").replace(".000","")):"")]:undefined;
   const payload={
-    summary:source.title,
+    summary:source.title+(!source.allDay&&isSchedulePeriod(source.time)?` (${source.time})`:""),
     location:source.location,
     description:"삼덕사오에서 관리하는 일정입니다. 변경은 삼덕사오에서 해 주세요."+
       (!time&&source.time&&!source.allDay?"\n입력한 시간: "+source.time:"")+"\nhttps://samduk45.vercel.app/visits",

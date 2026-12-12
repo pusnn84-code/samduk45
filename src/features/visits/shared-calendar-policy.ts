@@ -60,6 +60,8 @@ export function displayTime(value: string,allDay=false) {
   return `${hour<12?"오전":"오후"} ${hour%12||12}:${match[2]}`;
 }
 export function timeSortKey(value: string) {
+  if(value==="오전")return 0;
+  if(value==="오후")return 12*60;
   const match=/(오전|오후)?\s*(\d{1,2})(?::(\d{2})|시)?/.exec(value);
   if(!match)return 24*60;
   let hour=Number(match[2]);
