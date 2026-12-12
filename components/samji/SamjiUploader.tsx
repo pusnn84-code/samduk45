@@ -7,9 +7,9 @@ import {parseWordReference} from '../../src/features/year-word/reference';
 import {fetchJson} from '../../src/lib/fetch-json';
 import Image from 'next/image';
 import type {SamjiDocument} from '../../src/features/samji/service';
-declare global{interface Window{samjiPdfText?:(file:File)=>Promise<string>;samjiPdfRead?:(file:File,options?:{skipOcr?:boolean;onProgress?:(message:string)=>void})=>Promise<{text:string;scoreImage?:string}>}}
+declare global{interface Window{samjiPdfText?:(file:File)=>Promise<string>;samjiPdfRead?:(file:File,options?:{skipOcr?:boolean;onProgress?:(message:string)=>void})=>Promise<{text:string;scoreImage?:string;warnings?:string[]}>}}
 let loader:Promise<void>|null=null;
-function loadParser(){if(window.samjiPdfText)return Promise.resolve();loader??=new Promise<void>((resolve,reject)=>{const script=document.createElement('script');script.type='module';script.src='/samji-pdf-client.mjs?v=20261206-regions';script.onload=()=>resolve();script.onerror=()=>{loader=null;script.remove();reject(Error('PDF_READER_UNAVAILABLE'));};document.head.append(script);});return loader;}
+function loadParser(){if(window.samjiPdfText)return Promise.resolve();loader??=new Promise<void>((resolve,reject)=>{const script=document.createElement('script');script.type='module';script.src='/samji-pdf-client.mjs?v=20261213-score';script.onload=()=>resolve();script.onerror=()=>{loader=null;script.remove();reject(Error('PDF_READER_UNAVAILABLE'));};document.head.append(script);});return loader;}
 export function SamjiUploader({onCreated,onClose,initial}:{onCreated:(id:string)=>void;onClose:()=>void;initial?:SamjiDocument}){
  const [file,setFile]=useState<File|null>(null),[date,setDate]=useState(initial?.date??''),[title,setTitle]=useState(initial?.title??''),[content,setContent]=useState<SamjiBlock[]>(()=>initial?structuredClone(initial.content):[]),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
  function change(id:string,patch:Partial<SamjiBlock>){setContent(value=>value.map(b=>b.id===id?{...b,...patch}:b));}
@@ -20,7 +20,7 @@ export function SamjiUploader({onCreated,onClose,initial}:{onCreated:(id:string)
    const parsed=hash===starterHash?{...structuredClone(starter),content:normalizeSamjiContent(starter.content)}:parseSamjiText(source.text,pdf.name);
    const hymn=parsed.content.find(block=>block.kind==='hymn');if(hymn&&source.scoreImage)hymn.scoreImage=source.scoreImage;
    for(const block of parsed.content){if(block.kind==='scripture'&&parseWordReference(block.text.trim())){try{const passage=await fetchJson<{word:string;reference:string}>('/api/year-word/passage?reference='+encodeURIComponent(block.text.trim()));block.text=passage.reference+'\n\n'+passage.word;}catch{/* Leave the original reference available for review. */}}}
-   setDate(parsed.date);setTitle(parsed.title);setContent(parsed.content);setMessage('자동 입력된 내용을 확인하고 필요한 부분만 수정해 주세요.');
+   setDate(parsed.date);setTitle(parsed.title);setContent(parsed.content);setMessage(source.warnings?.length?source.warnings.join(' '):'자동 입력된 내용을 확인하고 필요한 부분만 수정해 주세요.');
   }catch{setDate(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()));setTitle(pdf.name.replace(/\.pdf$/i,''));setContent(emptySamjiContent());setMessage('글자를 자동으로 정리하지 못했습니다. PDF를 확인해 본문과 질문을 입력해 주세요.');}finally{setBusy(false);}
  }
  async function publish(){if((!file&&!initial)||busy)return;const parsed=Content.safeParse(content);if(!parsed.success||!date||!title.trim()){setMessage('날짜·제목·질문과 찬송가 가사를 확인해 주세요.');return;}setBusy(true);setMessage('');

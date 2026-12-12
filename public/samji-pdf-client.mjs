@@ -1,5 +1,6 @@
 import {getDocument,GlobalWorkerOptions} from './vendor/pdfjs/pdf.mjs';
 import {SAMJI_REGIONS,regionText,usableRegionText} from './samji-pdf-layout.mjs';
+import {encodeSamjiScore} from './samji-score-image.mjs?v=20261213';
 GlobalWorkerOptions.workerSrc='/vendor/pdfjs/pdf.worker.mjs';
 let ocrScript;
 function loadOcr(){
@@ -31,13 +32,16 @@ window.samjiPdfRead=async function(file,{skipOcr=false,onProgress=()=>{}}={}){
  let worker;const timer=setTimeout(()=>{void worker?.terminate();void task.destroy();},180000);
  try{
   const doc=await task.promise;if(doc.numPages>12)throw Error('TOO_MANY_PAGES');
-  const pages=[];let text='',scoreImage;
+  const pages=[];let text='',scoreImage;const warnings=[];
   for(let i=1;i<=doc.numPages;i++){const page=await doc.getPage(i),viewport=page.getViewport({scale:1}),content=await page.getTextContent();pages.push({page,viewport,content});text+=textLines(content,viewport)+'\n\n';}
   const fixed=pages.length===2&&pages.every(p=>p.viewport.width/p.viewport.height>1.35&&p.viewport.width/p.viewport.height<1.5);
   if(fixed){
    onProgress('찬양 악보를 가져오고 있습니다…');
-   const cover=await render(pages[0].page,1.8),score=crop(cover,[.054,.10,.415,.815]);scoreImage=score.toDataURL('image/png');cover.width=cover.height=0;score.width=score.height=0;
-   if(scoreImage.length>500000)throw Error('SCORE_IMAGE_TOO_LARGE');
+   let cover,score;
+   try{cover=await render(pages[0].page,1.8);score=crop(cover,[.054,.10,.415,.815]);scoreImage=encodeSamjiScore(score);}
+   catch{/* A missing score must not discard otherwise readable questions and text. */}
+   finally{if(cover)cover.width=cover.height=0;if(score)score.width=score.height=0;}
+   if(!scoreImage)warnings.push('찬양 악보 이미지를 가져오지 못했습니다. 본문과 질문은 확인할 수 있습니다.');
   }
   async function startOcr(){
    if(worker)return;
@@ -71,7 +75,7 @@ window.samjiPdfRead=async function(file,{skipOcr=false,onProgress=()=>{}}={}){
     }
   }
   if(text.length>200000)throw Error('TOO_MUCH_TEXT');
-  return {text:text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,''),scoreImage};
+  return {text:text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,''),scoreImage,...(warnings.length?{warnings}:{})};
  }finally{clearTimeout(timer);await worker?.terminate();await task.destroy();}
 };
 window.samjiPdfText=async file=>(await window.samjiPdfRead(file)).text;
