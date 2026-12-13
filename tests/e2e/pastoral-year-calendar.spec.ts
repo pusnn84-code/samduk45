@@ -28,7 +28,7 @@ test('new notice publishes an editable month calendar with holidays, weekday col
   await seminar.getByRole('button').click();await expect(grid.locator('.is-selected-date')).toHaveText(['25','26']);await expect(club.getByRole('button')).toHaveAttribute('aria-pressed','false');
   await calendar.locator('.pastoral-calendar-events li').filter({hasText:'신정'}).getByRole('button').click();await expect(grid.locator('.is-selected-date')).toHaveText('1신정');
   for(const width of [320,390,430]){await member.setViewportSize({width,height:844});await expectNoOverflow(member);
-   for(const m of [10,11,12]){const button=calendar.getByRole('button',{name:m+'월',exact:true});expect(await button.evaluate(el=>{const r=document.createRange();r.selectNodeContents(el);return r.getClientRects().length;})).toBe(1);expect(await button.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);}
+   for(const m of [10,11,12]){const button=calendar.getByRole('button',{name:m+'월',exact:true});expect(await button.evaluate(el=>{const r=document.createRange();r.selectNodeContents(el);return new Set(Array.from(r.getClientRects()).map(rect=>Math.round(rect.top))).size;})).toBe(1);expect(await button.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);}
    const heights=await grid.locator('tbody tr').evaluateAll(rows=>rows.map(row=>row.getBoundingClientRect().height));expect(Math.max(...heights)-Math.min(...heights)).toBeLessThanOrEqual(1.01);
   }
 await member.screenshot({path:info.outputPath('pastoral-calendar-january.png'),fullPage:true});
