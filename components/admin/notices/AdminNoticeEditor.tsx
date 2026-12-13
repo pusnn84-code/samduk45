@@ -1,4 +1,6 @@
 "use client";
+import {calendarBody,PASTORAL_CALENDAR_TITLE} from '../../../src/features/notices/pastoral-calendar';
+
 import "../../notices/notice-lifecycle.css";
 
 import { useEffect, useRef, useState } from "react";
@@ -103,6 +105,7 @@ export function AdminNoticeEditor({
         )}
       </div>
 
+      {!notice&&!publishOnly&&!title.trim()&&!body.trim()&&<button type="button" className="secondary-button" disabled={busy} onClick={()=>{setTitle(PASTORAL_CALENDAR_TITLE);setBody(calendarBody());}}>2027 목회월력 불러오기</button>}
       <div className="admin-form">
         <label>
           제목
@@ -131,6 +134,7 @@ export function AdminNoticeEditor({
         <label>
           내용
           <textarea
+            aria-label="내용"
             value={body}
             onChange={(event) => setBody(event.target.value)}
             rows={12}

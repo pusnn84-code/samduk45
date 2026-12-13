@@ -21,7 +21,7 @@ test("2027 ministry plan remains pinned above notices and replaces the separate 
  await pinned.click();
  await expect(page).toHaveURL(/\/notices\/ministry-plan$/);
  await expect(page.getByRole("heading",{name:"2027 사역안내",exact:true})).toBeVisible();
- await expect(page.getByRole("heading",{name:"너른 사랑의 해",exact:true})).toBeVisible();
+ await expect(page.getByRole("heading",{name:"우리가 생명의 물길 되어",exact:true})).toBeVisible();
  await expect(page.getByRole("navigation",{name:"2027 사역 계획 바로가기",exact:true})).toBeVisible();
  await expectNoOverflow(page);
  await page.getByRole("link",{name:"공지 목록",exact:true}).click();

@@ -1,4 +1,5 @@
 "use client";
+import {COMMUNITY_2027} from "../../src/content/community-2027";
 import {AutumnComments} from "./AutumnComments";
 import {AutumnPagination} from "./AutumnPagination";
 import {useCallback,useEffect,useRef,useState} from "react";
@@ -31,7 +32,7 @@ export function AutumnLight({user,initialCardId=null}:{user:{displayName:string;
  const updated=useCallback((card:AutumnCard)=>{setOverview(previous=>previous?{...previous,card:previous.card?.id===card.id?card:previous.card}:previous);setList(previous=>previous?{...previous,cards:previous.cards.map(c=>c.id===card.id?card:c)}:previous)},[]);
  function changePage(next:number){if(!list||next===page||next<0||next>=Math.ceil(list.total/20))return;setPage(next);setList(null);setListError("");listHeading.current?.scrollIntoView({block:"start",behavior:"smooth"});}
  function changeVillage(value:string){setVillage(value);setPage(0);setList(null)}
- return <main className="autumn-light"><header className="autumn-feature-heading"><div><p className="eyebrow">2027 · 너른 사랑의 해</p><h2>가을빛축제</h2></div><nav className="autumn-tabs" aria-label="가을빛축제 메뉴"><button type="button" aria-pressed={mode==="today"} onClick={()=>setMode("today")}>오늘의 기도</button><button type="button" aria-pressed={mode==="all"} onClick={()=>setMode("all")}>전체 기도카드</button></nav></header>
+ return <main className="autumn-light"><header className="autumn-feature-heading"><div><p className="eyebrow">{COMMUNITY_2027.year} · {COMMUNITY_2027.motto}</p><h2>가을빛축제</h2></div><nav className="autumn-tabs" aria-label="가을빛축제 메뉴"><button type="button" aria-pressed={mode==="today"} onClick={()=>setMode("today")}>오늘의 기도</button><button type="button" aria-pressed={mode==="all"} onClick={()=>setMode("all")}>전체 기도카드</button></nav></header>
  {error&&<div role="alert"><p className="error-text">{error}</p><button type="button" className="text-button" onClick={()=>setRetry(v=>v+1)}>다시 확인</button></div>}
  {!overview&&!error&&<p role="status">기도카드를 불러오는 중입니다.</p>}
  {overview&&<>

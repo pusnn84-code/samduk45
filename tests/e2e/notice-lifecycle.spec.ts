@@ -7,7 +7,7 @@ test("deadline display, forced completion, reopening and authorization preserve 
  const response=await page.request.post("/api/admin/notices",{data:{title:"마감 기한 검증 공지",body:"기존 내용을 유지합니다.",status:"published",deadline:"2099-12-06"}});
  expect(response.status()).toBe(201);const id=(await response.json()).notice.id,endpoint="/api/admin/notices/"+id;
  try{
-  await page.goto("/notices/"+id);await expect(page.getByText("12월 6일 마감",{exact:true})).toBeVisible();
+  await page.goto("/notices/"+id);await expect(page.locator(".notice-detail:visible").getByText("12월 6일 마감",{exact:true})).toBeVisible();
   const before=(await(await page.request.get("/api/notices/"+id)).json()).notice;
   await page.getByRole("button",{name:"완료 처리",exact:true}).click();
   await expect(page.locator(".notice-detail .notice-complete-badge")).toHaveText("완료");

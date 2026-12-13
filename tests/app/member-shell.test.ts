@@ -33,7 +33,7 @@ describe("삼덕사오 member shell", () => {
     const login = readFileSync("app/login/page.tsx", "utf8");
     expect(COMMUNITY_2027).toMatchObject({
       year: 2027,
-      motto: "너른 사랑의 해",
+      motto: "우리가 생명의 물길 되어",
       verseRef: "에스겔 47:9",
       verseExcerpt: "이 강이 이르는 각처에 모든 것이 살 것이며",
     });

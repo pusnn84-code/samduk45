@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 const config: NextConfig = {
  outputFileTracingIncludes: {
+  "/api/notices/pastoral-calendar/2027/pdf": ["./data/pastoral-calendar/2027-source.pdf"],
   "/api/samji/*": ["./data/scripture-library/bible/*.json"],
   "/scripture/bible/**": ["./data/scripture-library/bible/*.json"],
   "/scripture/reading/**": ["./data/scripture-library/bible/*.json"],

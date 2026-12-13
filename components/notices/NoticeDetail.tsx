@@ -1,3 +1,5 @@
+import {PastoralYearCalendar} from './PastoralYearCalendar';
+import {parsePastoralCalendar} from '../../src/features/notices/pastoral-calendar';
 import Link from "next/link";
 import {NoticeCompletion} from "./NoticeCompletion";
 import {noticeDeadlineLabel} from "../../src/features/notices/lifecycle";
@@ -14,6 +16,7 @@ function displayDate(value: string) {
 }
 
 export function NoticeDetail({ notice, children }: { notice: MemberNoticeDetail; children?: React.ReactNode }) {
+  const calendar=parsePastoralCalendar(notice.body);
   return (
     <article className="card notice-detail">
       <div className="notice-detail-heading">
@@ -32,7 +35,7 @@ export function NoticeDetail({ notice, children }: { notice: MemberNoticeDetail;
           <img className="notice-image" src={notice.image.url} width={notice.image.width} height={notice.image.height}
             alt={`${notice.title} 첨부 이미지`} />
         )}
-        <div className="notice-body">{notice.body}</div>
+        {calendar?<PastoralYearCalendar events={calendar}/>:<div className="notice-body">{notice.body}</div>}
       </div>
       {children}
     </article>
