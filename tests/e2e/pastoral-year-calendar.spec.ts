@@ -20,19 +20,28 @@ test('new notice publishes an editable month calendar with holidays, weekday col
   const club=calendar.locator('.pastoral-calendar-events li').filter({hasText:'45공동체 독서클럽'});await expect(club).toHaveCount(1);await expect(club.locator('small')).toHaveCount(0);
   await expect(calendar.locator('.is-sunday').filter({hasText:'3(주일)'}).first()).toHaveCSS('color','rgb(153, 45, 59)');await expect(calendar.locator('.is-saturday').filter({hasText:'23(토)'}).first()).toHaveCSS('color','rgb(38, 59, 102)');
   const seminar=calendar.locator('.pastoral-calendar-events li').filter({hasText:'교역자세미나'});await expect(seminar).toContainText('25(월)');await expect(seminar).toContainText('26(화)');
-  const grid=calendar.getByRole('table');await expect(grid.getByRole('button')).toHaveCount(0);await expect(grid.locator('.pastoral-day-events')).toHaveCount(0);await expect(grid).not.toContainText('신정');await expect(grid).not.toContainText('독서클럽');
-  const cells=grid.locator('tbody tr').first().locator('td');await expect(cells).toHaveCount(7);await expect(cells.nth(0)).toBeEmpty();await expect(cells.nth(5)).toHaveText('1');await expect(cells.nth(5)).toHaveAttribute('aria-label','2027년 1월 1일(금)');
+  const grid=calendar.getByRole('table');await expect(grid.getByRole('button')).toHaveCount(0);await expect(grid.locator('.pastoral-day-events')).toHaveCount(0);await expect(grid).toContainText('신정');await expect(grid).not.toContainText('독서클럽');
+  const cells=grid.locator('tbody tr').first().locator('td');await expect(cells).toHaveCount(7);await expect(cells.nth(0)).toBeEmpty();await expect(cells.nth(5)).toHaveText('1신정');await expect(cells.nth(5)).toHaveAttribute('aria-label','2027년 1월 1일(금) 신정');
   await expect(calendar.getByRole('region',{name:'1월 세부 계획',exact:true})).toBeVisible();await expect(club).toBeVisible();await expect(calendar.getByRole('region',{name:'선택한 날짜 일정'})).toHaveCount(0);await expect(calendar.locator('details')).toHaveCount(0);
   await expect(member.getByRole('region',{name:'공지 읽음 확인'})).toHaveCount(0);await expect(member.getByRole('button',{name:'확인했습니다',exact:true})).toHaveCount(0);
-  for(const width of [320,390,430]){await member.setViewportSize({width,height:844});await expectNoOverflow(member);}await member.screenshot({path:info.outputPath('pastoral-calendar-january.png'),fullPage:true});
+  await club.getByRole('button').click();await expect(grid.locator('.is-selected-date')).toHaveCount(1);await expect(grid.locator('.is-selected-date')).toHaveText('22');await expect(club.getByRole('button')).toHaveAttribute('aria-pressed','true');
+  await seminar.getByRole('button').click();await expect(grid.locator('.is-selected-date')).toHaveText(['25','26']);await expect(club.getByRole('button')).toHaveAttribute('aria-pressed','false');
+  await calendar.locator('.pastoral-calendar-events li').filter({hasText:'신정'}).getByRole('button').click();await expect(grid.locator('.is-selected-date')).toHaveText('1신정');
+  for(const width of [320,390,430]){await member.setViewportSize({width,height:844});await expectNoOverflow(member);
+   for(const m of [10,11,12]){const button=calendar.getByRole('button',{name:m+'월',exact:true});expect(await button.evaluate(el=>{const r=document.createRange();r.selectNodeContents(el);return r.getClientRects().length;})).toBe(1);expect(await button.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);}
+   const heights=await grid.locator('tbody tr').evaluateAll(rows=>rows.map(row=>row.getBoundingClientRect().height));expect(Math.max(...heights)-Math.min(...heights)).toBeLessThanOrEqual(1.01);
+  }
+await member.screenshot({path:info.outputPath('pastoral-calendar-january.png'),fullPage:true});
+  await calendar.getByRole('button',{name:'2월',exact:true}).click();
   for(let month=1;month<=12;month++){
    await calendar.getByRole('button',{name:month+'월',exact:true}).click();await expect(calendar.getByRole('heading',{name:'2027년 '+month+'월',exact:true})).toBeVisible();
+   await expect(grid.locator('.is-selected-date')).toHaveCount(0);
     for(const holiday of HOLIDAYS_2027.filter(e=>Number(e.start.slice(5,7))===month))await expect(calendar.locator('li.is-holiday').filter({hasText:holiday.title}).filter({hasText:String(Number(holiday.start.slice(8)))+'('})).toHaveCount(1);
    await expect(calendar).not.toContainText(/34공동체|56공동체|67공동체|78공동체|알파공동체|Joy/);await expectNoOverflow(member);
   }
   await expect(calendar.getByRole('button',{name:'다음 월',exact:true})).toBeDisabled();await calendar.getByRole('button',{name:'이전 월',exact:true}).click();await expect(calendar.getByRole('heading',{name:'2027년 11월',exact:true})).toBeVisible();
-  await calendar.getByRole('button',{name:'5월',exact:true}).click();await expect(calendar.locator('.pastoral-calendar-events li').filter({hasText:'45공동체 비전트립'})).toContainText('날짜 미정');
-  await calendar.getByRole('button',{name:'10월',exact:true}).click();await member.screenshot({path:info.outputPath('pastoral-calendar-holidays.png'),fullPage:true});
+  await calendar.getByRole('button',{name:'5월',exact:true}).click();await expect(calendar.locator('.pastoral-calendar-events li').filter({hasText:'45공동체 비전트립'})).toContainText('날짜 미정');await expect(calendar.locator('.pastoral-calendar-events li').filter({hasText:'45공동체 비전트립'}).getByRole('button')).toHaveCount(0);await expect(grid).toContainText('부처님오신날');
+  await calendar.getByRole('button',{name:'10월',exact:true}).click();await expect(grid.locator('.pastoral-day-holiday').filter({hasText:'대체휴일'})).toHaveCount(2);await member.screenshot({path:info.outputPath('pastoral-calendar-holidays.png'),fullPage:true});
   const pdfPath='/api/notices/pastoral-calendar/2027/pdf';expect((await request.get(pdfPath)).status()).toBe(401);const pdf=await member.request.get(pdfPath);expect(pdf.status()).toBe(200);expect(pdf.headers()['content-type']).toBe('application/pdf');expect(pdf.headers()['cache-control']).toBe('private, no-store');
   const source=await readFile('data/pastoral-calendar/2027-source.pdf');expect(createHash('sha256').update(await pdf.body()).digest('hex')).toBe(createHash('sha256').update(source).digest('hex'));
   const body=calendarBody().replace('45공동체 독서클럽','45공동체 독서모임');expect((await page.request.patch('/api/admin/notices/'+id,{data:{title:'2027년 목회월력',body,status:'published'}})).status()).toBe(200);
