@@ -4,6 +4,7 @@ import { NoticeDetail } from "../../../../components/notices/NoticeDetail";
 import { NoticeConfirmations } from "../../../../components/notices/NoticeConfirmations";
 import { NoticeActivityRefresh } from "../../../../components/app/MenuActivityProvider";
 import "../../../../components/notices/notice-confirmations.css";
+import { parsePastoralCalendar } from "../../../../src/features/notices/pastoral-calendar";
 import { getNoticeConfirmations } from "../../../../src/features/notices/confirmations";
 import { getCurrentSessionUser } from "../../../../src/features/auth/http-session";
 import {
@@ -24,7 +25,7 @@ export default async function NoticeDetailPage({
   if (!notice) notFound();
 
   await markNoticeRead(id, user.id);
-  const confirmation = await getNoticeConfirmations(id, user);
+  const confirmation = parsePastoralCalendar(notice.body) ? null : await getNoticeConfirmations(id, user);
 
   return (
     <main className="shell">
