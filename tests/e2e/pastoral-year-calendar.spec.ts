@@ -38,7 +38,7 @@ test('new notice publishes an editable month calendar with holidays, weekday col
   const body=calendarBody().replace('45공동체 독서클럽','45공동체 독서모임');expect((await page.request.patch('/api/admin/notices/'+id,{data:{title:'2027년 목회월력',body,status:'published'}})).status()).toBe(200);
   expect(parsePastoralCalendar(body)).not.toBe(null);await member.reload();await expect(calendar.locator('.pastoral-calendar-events li').filter({hasText:'45공동체 독서모임'})).toBeVisible();
   await page.goto('/notices/'+id);await expect(page.getByRole('region',{name:'공지 읽음 확인'})).toHaveCount(0);
-  await member.goto('/notices/'+laterId);await expect(member.getByRole('region',{name:'공지 읽음 확인'})).toBeVisible();
+  await page.goto('/notices/'+laterId);await expect(page.getByRole('region',{name:'공지 읽음 확인'})).toBeVisible();
   expect((await member.request.post('/api/admin/notices',{data:{title:'목회월력',body,status:'published'}})).status()).toBe(403);
  }finally{if(laterId)await db`delete from prayer_app.notices where id=${laterId}::uuid`;if(id)await db`delete from prayer_app.notices where id=${id}::uuid`;await memberContext.close();await db.end();}
 });
