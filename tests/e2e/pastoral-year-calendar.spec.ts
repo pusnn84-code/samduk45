@@ -24,7 +24,7 @@ test('new notice publishes an editable month calendar with holidays, weekday col
   const cells=grid.locator('tbody tr').first().locator('td');await expect(cells).toHaveCount(7);await expect(cells.nth(0)).toBeEmpty();await expect(cells.nth(5)).toHaveText('1신정');await expect(cells.nth(5)).toHaveAttribute('aria-label','2027년 1월 1일(금) 신정');
   await expect(calendar.getByRole('region',{name:'1월 세부 계획',exact:true})).toBeVisible();await expect(club).toBeVisible();await expect(calendar.getByRole('region',{name:'선택한 날짜 일정'})).toHaveCount(0);await expect(calendar.locator('details')).toHaveCount(0);
   await expect(member.getByRole('region',{name:'공지 읽음 확인'})).toHaveCount(0);await expect(member.getByRole('button',{name:'확인했습니다',exact:true})).toHaveCount(0);
-  await club.getByRole('button').click();await expect(grid.locator('.is-selected-date')).toHaveCount(1);await expect(grid.locator('.is-selected-date')).toHaveText('22');await expect(club.getByRole('button')).toHaveAttribute('aria-pressed','true');
+  await club.getByRole('button').click();await expect(grid.locator('.is-selected-date')).toHaveCount(1);await expect(grid.locator('.is-selected-date')).toHaveText('23');await expect(club.getByRole('button')).toHaveAttribute('aria-pressed','true');
   await seminar.getByRole('button').click();await expect(grid.locator('.is-selected-date')).toHaveText(['25','26']);await expect(club.getByRole('button')).toHaveAttribute('aria-pressed','false');
   await calendar.locator('.pastoral-calendar-events li').filter({hasText:'신정'}).getByRole('button').click();await expect(grid.locator('.is-selected-date')).toHaveText('1신정');
   for(const width of [320,390,430]){await member.setViewportSize({width,height:844});await expectNoOverflow(member);

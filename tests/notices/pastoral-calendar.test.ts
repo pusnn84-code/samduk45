@@ -25,7 +25,7 @@ describe('2027 pastoral notice calendar',()=>{
  });
  it('retains common church and 45 events while excluding other-community and young-adult columns',()=>{
   expect(schedule).toHaveLength(150);expect(schedule.some(e=>/(?:34|56|67|78|알파)공동체|Joy|라오스|올테이블|청년축제/.test(e.title))).toBe(false);
-  expect(schedule.filter(e=>e.title==='45공동체 독서클럽').map(e=>e.start)).toEqual(['2027-01-22','2027-10-16']);
+  expect(schedule.filter(e=>e.title==='45공동체 독서클럽').map(e=>e.start)).toEqual(['2027-01-23','2027-10-16']);
   expect(schedule.find(e=>e.start==='2027-01-04')?.title).toBe('새해특별밤기도회');
  });
  it('uses the revised 2027 worship dates without retaining the former men fellowship service in February',()=>{
