@@ -13,3 +13,5 @@
 .pastoral-calendar-grid td{line-height:0}.pastoral-calendar-grid .pastoral-day-number{display:inline-block;vertical-align:middle}
 
 .pastoral-calendar-theme{margin:0 0 14px;color:#52626a;font-size:15px;line-height:1.5}
+
+.pastoral-calendar-theme>p{margin:0}.pastoral-calendar-theme blockquote{margin:8px 0 0;padding:12px 14px;border-left:3px solid #087e99;border-radius:0 8px 8px 0;background:#f2f8fa;color:#28383f;font-size:17px;line-height:1.7;word-break:keep-all;overflow-wrap:anywhere}

@@ -19,7 +19,7 @@ export function PastoralYearCalendar({events}:{events:PastoralEvent[]}){
  const grouped=new Map<string,PastoralEvent[]>();
  for(const event of rows){const key=event.start+'|'+event.end;grouped.set(key,[...(grouped.get(key)??[]),event]);}
  return <section className="pastoral-year-calendar" aria-label="2027년 목회월력">
-  <p className="pastoral-calendar-theme">주제말씀 · {COMMUNITY_2027.verseRef.replace(/(\d+):(\d+)/,'$1장 $2절')}</p>
+  <div className="pastoral-calendar-theme"><p>주제말씀 · {COMMUNITY_2027.verseRef.replace(/(\d+):(\d+)/,'$1장 $2절')}</p><blockquote>{COMMUNITY_2027.verse}</blockquote></div>
   <div className="pastoral-calendar-months" role="group" aria-label="월 선택">{Array.from({length:12},(_,i)=>i+1).map(m=><button type="button" key={m} aria-pressed={month===m} onClick={()=>selectMonth(m)}>{m}월</button>)}</div>
   <div className="pastoral-calendar-heading" ref={calendarHeading}><button type="button" aria-label="이전 월" disabled={month===1} onClick={()=>selectMonth(month-1)}>‹</button><h3 id="pastoral-month-heading" aria-live="polite">2027년 {month}월</h3><button type="button" aria-label="다음 월" disabled={month===12} onClick={()=>selectMonth(month+1)}>›</button></div>
   <table className="pastoral-calendar-grid" aria-labelledby="pastoral-month-heading">
