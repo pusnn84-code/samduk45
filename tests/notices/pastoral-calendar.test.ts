@@ -1,7 +1,24 @@
 import {describe,it,expect} from 'vitest';
 import schedule from '../../data/pastoral-calendar/2027.json';
-import {HOLIDAYS_2027,calendarBody,parsePastoralCalendar,calendarMonth,calendarDateLabel,calendarDateTone} from '../../src/features/notices/pastoral-calendar';
+import {HOLIDAYS_2027,calendarBody,parsePastoralCalendar,calendarMonth,calendarDateLabel,calendarDateTone,calendarDays,calendarDayEvents} from '../../src/features/notices/pastoral-calendar';
 describe('2027 pastoral notice calendar',()=>{
+ it('places every date in its correct weekday column and includes complete weeks',()=>{
+  for(let month=1;month<=12;month++){
+   const cells=calendarDays(month),dates=cells.filter((date):date is string=>date!==null);
+   expect(cells.length%7).toBe(0);expect(dates.length).toBe(new Date(Date.UTC(2027,month,0)).getUTCDate());
+   expect(new Set(dates).size).toBe(dates.length);
+   cells.forEach((date,index)=>{if(date)expect(new Date(date+'T00:00:00Z').getUTCDay()).toBe(index%7);});
+  }
+  expect(calendarDays(1).slice(0,7)).toEqual([null,null,null,null,null,'2027-01-01','2027-01-02']);
+  expect(calendarDays(0)).toEqual([]);expect(calendarDays(13)).toEqual([]);
+ });
+ it('includes each day of ranges across months without assigning undated events to a day',()=>{
+  const rows=calendarMonth([{start:'2027-01-31',end:'2027-02-02',title:'세미나'},{start:'2027-02',end:'2027-02',title:'미정'}],2);
+  expect(calendarDayEvents(rows,'2027-02-01').map(e=>e.title)).toEqual(['세미나']);
+  expect(calendarDayEvents(rows,'2027-02-02').map(e=>e.title)).toEqual(['세미나']);
+  expect(calendarDayEvents(rows,'2027-02-03')).toEqual([]);
+  expect(calendarDayEvents(calendarMonth(schedule,1),'2027-01-06').some(e=>e.title==='새해특별밤기도회')).toBe(true);
+ });
  it('includes all 24 named holiday dates and seven substitute holidays from the official calendar',()=>{
   expect(HOLIDAYS_2027).toHaveLength(24);expect(HOLIDAYS_2027.filter(e=>e.title.startsWith('대체공휴일')).map(e=>e.start)).toEqual(['2027-02-09','2027-05-03','2027-07-19','2027-08-16','2027-10-04','2027-10-11','2027-12-27']);
   expect(HOLIDAYS_2027.some(e=>e.start==='2027-06-07')).toBe(false);

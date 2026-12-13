@@ -56,3 +56,17 @@ export function calendarDateTone(date:string){
  if(HOLIDAYS_2027.some(e=>e.start===date))return 'holiday';
  const day=new Date(date+'T00:00:00Z').getUTCDay();return day===0?'sunday':day===6?'saturday':'weekday';
 }
+
+/** Complete Sunday-first weeks; month-only events never get an invented day. */
+export function calendarDays(month:number):(string|null)[]{
+ if(!Number.isInteger(month)||month<1||month>12)return [];
+ const prefix='2027-'+String(month).padStart(2,'0');
+ const offset=new Date(prefix+'-01T00:00:00Z').getUTCDay();
+ const count=new Date(Date.UTC(2027,month,0)).getUTCDate();
+ return Array.from({length:Math.ceil((offset+count)/7)*7},(_,index)=>{
+  const day=index-offset+1;return day<1||day>count?null:prefix+'-'+String(day).padStart(2,'0');
+ });
+}
+export function calendarDayEvents(rows:PastoralEvent[],date:string){
+ return rows.filter(event=>event.start.length===10&&event.start<=date&&event.end>=date);
+}
