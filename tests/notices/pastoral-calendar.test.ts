@@ -24,9 +24,14 @@ describe('2027 pastoral notice calendar',()=>{
   expect(HOLIDAYS_2027.some(e=>e.start==='2027-06-07')).toBe(false);
  });
  it('retains common church and 45 events while excluding other-community and young-adult columns',()=>{
-  expect(schedule).toHaveLength(149);expect(schedule.some(e=>/(?:34|56|67|78|알파)공동체|Joy|라오스|올테이블|청년축제/.test(e.title))).toBe(false);
+  expect(schedule).toHaveLength(150);expect(schedule.some(e=>/(?:34|56|67|78|알파)공동체|Joy|라오스|올테이블|청년축제/.test(e.title))).toBe(false);
   expect(schedule.filter(e=>e.title==='45공동체 독서클럽').map(e=>e.start)).toEqual(['2027-01-22','2027-10-16']);
   expect(schedule.find(e=>e.start==='2027-01-04')?.title).toBe('새해특별밤기도회');
+ });
+ it('uses the revised 2027 worship dates without retaining the former men fellowship service in February',()=>{
+  expect(schedule.filter(e=>e.title==='108주년 3.1절기념예배')).toEqual([{start:'2027-02-24',end:'2027-02-24',title:'108주년 3.1절기념예배'}]);
+  expect(schedule.filter(e=>/남선교회.*헌신예배/.test(e.title))).toEqual([{start:'2027-06-16',end:'2027-06-16',title:'남선교회 헌신예배'}]);
+  expect(calendarDateLabel('2027-02-24',2)).toBe('24(수)');expect(calendarDateLabel('2027-06-16',6)).toBe('16(수)');
  });
  it('round-trips readable editable notice text and preserves undated events without fabricated days',()=>{
   expect(parsePastoralCalendar(calendarBody())).toEqual(schedule);

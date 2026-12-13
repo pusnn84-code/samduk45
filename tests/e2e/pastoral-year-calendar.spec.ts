@@ -15,7 +15,7 @@ test('new notice publishes an editable month calendar with holidays, weekday col
   const sent=page.waitForResponse(r=>r.url().endsWith('/api/admin/notices')&&r.request().method()==='POST');await page.getByRole('button',{name:'발행',exact:true}).click();const response=await sent;expect(response.status()).toBe(201);id=(await response.json()).notice.id;
   const later=await page.request.post('/api/admin/notices',{data:{title:'월력보다 나중에 올린 일반 공지',body:'고정 순서 확인용입니다.',status:'published'}});expect(later.status()).toBe(201);laterId=(await later.json()).notice.id;
   const member=await memberContext.newPage();await login(member);await member.goto('/notices');const pinned=member.locator('.notice-list-row-pinned');await expect(pinned).toHaveCount(2);await expect(pinned.nth(0)).toContainText('2027 사역안내');await expect(pinned.nth(1)).toContainText('고정');await expect(pinned.nth(1)).toContainText('2027년 목회월력');await expect(member.getByRole('link',{name:/2027년 목회월력/})).toHaveCount(1);await pinned.nth(1).click();
-  const calendar=member.getByRole('region',{name:'2027년 목회월력',exact:true});await expect(calendar).toBeVisible();await expect(calendar.getByRole('button',{name:/^\d+월$/})).toHaveCount(12);await expect(member.locator('.notice-body')).toHaveCount(0);
+  const calendar=member.getByRole('region',{name:'2027년 목회월력',exact:true});await expect(calendar).toBeVisible();await expect(calendar).toContainText('주제말씀 · 에스겔 47장 9절');await expect(calendar.getByRole('button',{name:/^\d+월$/})).toHaveCount(12);await expect(member.locator('.notice-body')).toHaveCount(0);
   await expect(calendar.locator('.pastoral-calendar-events')).not.toContainText(/34공동체|56공동체|67공동체|78공동체|알파공동체|Joy|라오스/);
   const club=calendar.locator('.pastoral-calendar-events li').filter({hasText:'45공동체 독서클럽'});await expect(club).toHaveCount(1);await expect(club.locator('small')).toHaveCount(0);
   await expect(calendar.locator('.is-sunday').filter({hasText:'3(주일)'}).first()).toHaveCSS('color','rgb(153, 45, 59)');await expect(calendar.locator('.is-saturday').filter({hasText:'23(토)'}).first()).toHaveCSS('color','rgb(38, 59, 102)');
@@ -36,6 +36,8 @@ await member.screenshot({path:info.outputPath('pastoral-calendar-january.png'),f
   for(let month=1;month<=12;month++){
    await calendar.getByRole('button',{name:month+'월',exact:true}).click();await expect(calendar.getByRole('heading',{name:'2027년 '+month+'월',exact:true})).toBeVisible();
    await expect(grid.locator('.is-selected-date')).toHaveCount(0);
+   if(month===2){await expect(calendar.locator('.pastoral-calendar-events li').filter({hasText:'108주년 3.1절기념예배'})).toContainText('24(수)');await expect(calendar.locator('.pastoral-calendar-events')).not.toContainText('남선교회');}
+   if(month===6)await expect(calendar.locator('.pastoral-calendar-events li').filter({hasText:'남선교회 헌신예배'})).toContainText('16(수)');
     for(const holiday of HOLIDAYS_2027.filter(e=>Number(e.start.slice(5,7))===month))await expect(calendar.locator('li.is-holiday').filter({hasText:holiday.title}).filter({hasText:String(Number(holiday.start.slice(8)))+'('})).toHaveCount(1);
    await expect(calendar).not.toContainText(/34공동체|56공동체|67공동체|78공동체|알파공동체|Joy/);await expectNoOverflow(member);
   }
