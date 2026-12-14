@@ -7,7 +7,7 @@ import { VisitRecipientInput } from "./VisitRecipientInput";
 
 type Visit = Omit<EditableVisit, "requesterUserId">;
 export function VisitEditForm({ visitId, isAdmin = false, onSaved, onClose }: {
-  visitId: string; isAdmin?: boolean; onSaved: () => void; onClose: () => void;
+  visitId: string; isAdmin?: boolean; onSaved: (date?:string) => void; onClose: () => void;
 }) {
   const [visit, setVisit] = useState<Visit | null>(null);
   const [busy, setBusy] = useState(false);
@@ -34,6 +34,9 @@ export function VisitEditForm({ visitId, isAdmin = false, onSaved, onClose }: {
   async function save(event: React.FormEvent) {
     event.preventDefault();
     if (!visit || busy || locked) return;
+    const submitter=(event.nativeEvent as SubmitEvent).submitter;
+    const shouldConfirm=isAdmin&&visit.status==='requested'&&!visit.isUnavailable&&submitter instanceof HTMLButtonElement&&submitter.value==='confirm';
+    let saved=false;
     setBusy(true); setError("");
     try {
       await fetchJson(`/api/visits/${visitId}`, {
@@ -44,9 +47,13 @@ export function VisitEditForm({ visitId, isAdmin = false, onSaved, onClose }: {
           reason: visit.reason, ...(isAdmin ? { recipientName: visit.recipientName || visit.attendees || visit.requesterName } : {}),
         }),
       });
-      onSaved();
+      saved=true;
+      if(shouldConfirm)await fetchJson(`/api/admin/visits/${visitId}/confirm`,{method:'POST'});
+      onSaved(visit.visitDate);
     } catch (error) {
-      if (error instanceof Error && error.message === "VISIT_NOT_EDITABLE") {
+      if(saved&&shouldConfirm){
+        setError('수정 내용은 저장했지만 심방을 확정하지 못했습니다. 신청 상태를 확인한 뒤 다시 시도해 주세요.');
+      } else if (error instanceof Error && error.message === "VISIT_NOT_EDITABLE") {
         setLocked(true);
         setError("목사님이 이미 확정했거나 신청 상태가 바뀌어 저장할 수 없습니다. 날짜를 다시 선택해 확인해 주세요.");
       } else if (error instanceof Error && /VISIT_DATE_UNAVAILABLE|VISIT_OUTSIDE_BOOKING_PERIOD/.test(error.message)) {
@@ -74,7 +81,8 @@ export function VisitEditForm({ visitId, isAdmin = false, onSaved, onClose }: {
         <label>심방 요청 이유 (선택)<textarea aria-label="심방 요청 이유 (선택)" maxLength={10000} value={visit.reason} onChange={event => change("reason", event.target.value)} /></label>
       </fieldset>
       {!isAdmin && <p className="helper-text">대기 중인 본인 신청만 수정할 수 있습니다. 확정 이후에는 목사님께 변경을 요청해 주세요.</p>}
-      <div className="visit-register-actions"><button type="submit" className="primary-button" disabled={busy || locked}>{busy ? "저장 중…" : "수정 내용 저장"}</button>
+      <div className="visit-register-actions"><button type="submit" value="save" className="primary-button" disabled={busy || locked}>{busy ? "저장 중…" : "수정 내용 저장"}</button>
+        {isAdmin&&visit.status==='requested'&&!visit.isUnavailable&&<button type="submit" value="confirm" className="primary-button" disabled={busy||locked}>{busy?'처리 중…':'저장 후 확정'}</button>}
         <button type="button" className="text-button" disabled={busy} onClick={onClose}>닫기</button></div>
     </form>}
     {!visit && <button type="button" className="text-button" onClick={onClose}>닫기</button>}
