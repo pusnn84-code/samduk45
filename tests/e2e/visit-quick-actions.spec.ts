@@ -28,7 +28,7 @@ test('pastor reads private details and confirms from calendar cards, including e
   const read=await page.request.get('/api/admin/visits/'+ids[0]);expect(read.headers()['cache-control']).toBe('private, no-store');
   for(const width of [320,390,430]){await page.setViewportSize({width,height:844});await expectNoOverflow(page);}await page.screenshot({path:info.outputPath('inline-private-visit-details.png'),fullPage:true});
   const confirmPath='**/api/admin/visits/'+ids[0]+'/confirm';await page.route(confirmPath,route=>route.fulfill({status:503,json:{code:'TEMPORARY_FAILURE'}}));
-  await first.getByRole('button',{name:'확정',exact:true}).click();await expect(page.getByRole('alert')).toContainText('심방을 확정하지 못했습니다');await expect(first.getByRole('img',{name:'대기',exact:true})).toBeVisible();
+  await first.getByRole('button',{name:'확정',exact:true}).click();await expect(page.getByRole('alert').filter({hasText:'심방을 확정하지 못했습니다'})).toBeVisible();await expect(first.getByRole('img',{name:'대기',exact:true})).toBeVisible();
   expect((await db`select status from prayer_app.visit_requests where id=${ids[0]}::uuid`)[0].status).toBe('requested');await page.unroute(confirmPath);
   const confirmed=page.waitForResponse(r=>r.url().endsWith('/api/admin/visits/'+ids[0]+'/confirm')&&r.request().method()==='POST');await first.getByRole('button',{name:'확정',exact:true}).click();expect((await confirmed).status()).toBe(200);
   await expect(first.getByRole('img',{name:'확정',exact:true})).toBeVisible();await expect(first.getByRole('button',{name:'확정',exact:true})).toHaveCount(0);await expect(detail).toContainText('확정');
