@@ -1,7 +1,7 @@
 import type {SupplementalHymn} from "../../src/content/supplemental-hymns";
 export function SupplementalHymnScore({hymn}:{hymn:SupplementalHymn}){
  const title=`${hymn.label} · ${hymn.title}`;
- return <><h2>{title}</h2><div className="scripture-score card">
+ return <><div className="scripture-score card">
   <div className="scripture-score-viewport" tabIndex={0} role="region" aria-label={title+" 악보"}>
    {hymn.files.map((file,index)=>
     // eslint-disable-next-line @next/next/no-img-element
