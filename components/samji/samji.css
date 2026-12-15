@@ -50,3 +50,11 @@
  .samji-block h3,.samji-notes h3{font-size:19px}
  .samji-scripture-verse{column-gap:8px}
 }
+
+.samji-fold>summary{list-style:none;cursor:pointer}
+.samji-fold>summary::-webkit-details-marker{display:none}
+.samji-fold>summary h3{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:0}
+.samji-fold>summary h3::after{content:"⌄";font-size:24px;line-height:1;flex:none}
+.samji-fold[open]>summary h3::after{content:"⌃"}
+.samji-fold>summary:focus-visible{outline:2px solid #147f9f;outline-offset:4px;border-radius:10px}
+.samji-fold-content{padding-top:16px}
