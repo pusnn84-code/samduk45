@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState } from "react";
 import type { VisitDateAvailability } from "../../src/features/visits/types";
 import { fetchJson } from "../../src/lib/fetch-json";
-import { entryTitle, displayTime, type CalendarEntry } from "../../src/features/visits/shared-calendar-policy";
+import { entryTitle, type CalendarEntry } from "../../src/features/visits/shared-calendar-policy";
 
 import {calendarSpans,calendarWeeks,calendarEntryKey} from "../../src/features/visits/calendar-spans";
 import "./calendar-spans.css";
@@ -166,27 +166,30 @@ export function VisitCalendar({
         </div>
       ) : (
         <div className="visit-calendar-grid visit-calendar-weeks">
-         {weeks.map((week,index)=><div key={index} className="visit-calendar-week" style={{"--visit-bar-lanes":week.lanes} as CSSProperties}>
+         {weeks.map((week,index)=><div key={index} className="visit-calendar-week">
           {week.dates.map((date,n)=>{
            if(!date)return <span key={n} className="visit-day-spacer" style={{gridColumn:n+1,gridRow:1}}/>;
-           const item=byDate.get(date)!,entries=monthEntries.filter(e=>e.date===date),single=entries.filter(e=>!grouped.covered.has(calendarEntryKey(e))),limit=week.lanes>1?1:2;
+           const item=byDate.get(date)!,entries=monthEntries.filter(e=>e.date===date);
+           const bars=week.segments.filter(segment=>segment.lane<2&&segment.dates.includes(date));
+           const free=[0,1].filter(lane=>!bars.some(segment=>segment.lane===lane));
+           const single=entries.filter(e=>!grouped.covered.has(calendarEntryKey(e))).slice(0,free.length);
+           const more=Math.max(0,entries.length-bars.length-single.length);
            return <button key={date} type="button" className={["visit-day",item.available?"is-available":"is-unavailable",date<today?"is-past":"",selectedDate===date?"is-selected":""].filter(Boolean).join(" ")}
             style={{gridColumn:n+1,gridRow:1}} onClick={()=>onSelect(date)} aria-pressed={selectedDate===date} aria-label={date+(entries.length?` 일정 ${entries.length}건`:" 일정 없음")}>
             <span className="visit-day-number">{dayNumber(date)}</span>
-            <div className="visit-day-entries">{single.slice(0,limit).map(e=><span className="visit-day-single" key={calendarEntryKey(e)} title={entryTitle(e)}>
-             <span className="visit-day-entry"><i className={`visit-status-dot is-${e.status}`}/><span>{e.title}</span></span>
-             {!e.allDay&&e.time&&<span className="visit-day-entry-time">{displayTime(e.time)}</span>}
-            </span>)}{single.length>limit&&<span className="visit-day-more">+{single.length-limit}건</span>}</div>
+            <div className="visit-day-entries">{single.map((e,i)=><span className="visit-day-single" style={{top:34+free[i]*26}} key={calendarEntryKey(e)} title={entryTitle(e)}>
+             <span className="visit-day-entry"><i className={`visit-status-dot is-${e.status}`} aria-label={e.status==="requested"?"대기":e.status==="unavailable"?"불가":"확정"}/><span>{e.title}</span></span>
+            </span>)}{more>0&&<span className="visit-day-more">+{more}건</span>}</div>
            </button>;
           })}
-          {week.segments.map(segment=><button key={segment.span.key} type="button"
+          {week.segments.filter(segment=>segment.lane<2).map(segment=><button key={segment.span.key} type="button"
            className={`visit-week-bar is-${segment.span.entry.status}${segment.before?" continues-before":""}${segment.after?" continues-after":""}`}
            style={{gridColumn:`${segment.column} / span ${segment.length}`,gridRow:1,marginTop:34+segment.lane*26}}
            data-first-date={segment.dates[0]} data-last-date={segment.dates[segment.dates.length-1]}
            title={entryTitle(segment.span.entry)+" · "+segment.span.start+" ~ "+segment.span.end}
            aria-label={entryTitle(segment.span.entry)+" "+segment.dates[0]+" ~ "+segment.dates[segment.dates.length-1]}
            onClick={event=>{const rect=event.currentTarget.getBoundingClientRect();const offset=Math.max(0,Math.min(segment.dates.length-1,Math.floor((event.clientX-rect.left)/rect.width*segment.dates.length)));onSelect(event.detail===0?(segment.dates.includes(selectedDate??"")?selectedDate!:segment.dates[0]):segment.dates[offset]);}}>
-           <span>{segment.before?"‹ ":""}{entryTitle(segment.span.entry)}{segment.after?" ›":""}</span>
+           <i className={`visit-status-dot is-${segment.span.entry.status}`} aria-label={segment.span.entry.status==="requested"?"대기":segment.span.entry.status==="unavailable"?"불가":"확정"}/><span>{segment.before?"‹ ":""}{entryTitle(segment.span.entry)}{segment.after?" ›":""}</span>
           </button>)}
          </div>)}
         </div>

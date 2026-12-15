@@ -26,8 +26,14 @@ test("continuous bars retain overlapping and individual events on small screens"
   const a=(await bar.boundingBox())!,b=(await other.boundingBox())!;
   expect(b.y).toBeGreaterThanOrEqual(a.y+a.height);
   const day=page.getByRole("button",{name:"2027-01-05 일정 5건",exact:true});
-  await expect(day.locator(".visit-day-more")).toHaveText("+2건");
-  const single=(await day.locator(".visit-day-single").boundingBox())!;expect(single.y).toBeGreaterThanOrEqual(b.y+b.height);
+  await expect(day.locator(".visit-day-more")).toHaveText("+3건");
+  await expect(day.locator(".visit-day-single")).toHaveCount(0);
+  await expect(page.locator(".visit-day-entry-time")).toHaveCount(0);
+  const sizes=await page.locator(".visit-calendar-week .visit-day,.visit-calendar-week .visit-day-spacer").evaluateAll(items=>items.map(el=>({w:el.getBoundingClientRect().width,h:el.getBoundingClientRect().height})));
+  expect(Math.max(...sizes.map(s=>s.h))-Math.min(...sizes.map(s=>s.h))).toBeLessThan(1);
+  expect(Math.max(...sizes.map(s=>s.w))-Math.min(...sizes.map(s=>s.w))).toBeLessThan(1);
+  await expect(bar.locator(".visit-status-dot.is-confirmed")).toHaveCount(1);
+  await expect(other.locator(".visit-status-dot.is-requested")).toHaveCount(1);
   await expectNoOverflow(page);
  }
  await bar.click({position:{x:(await bar.boundingBox())!.width*.3,y:11}});
@@ -38,6 +44,10 @@ test("continuous bars retain overlapping and individual events on small screens"
  await expect(details.locator(".visit-event-card")).toHaveCount(5);
  await other.focus();await page.keyboard.press("Enter");await expect(page.getByRole("button",{name:"2027-01-05 일정 5건",exact:true})).toHaveAttribute("aria-pressed","true");
  await page.screenshot({path:info.outputPath("calendar-overlap-mobile.png"),fullPage:true});
+ entries.push(entry("2027-01-05",{id:"third",title:"세 번째 연속 일정",startDate:"2027-01-05",endDate:"2027-01-06"}));
+ await page.reload();
+ await expect(page.locator(".visit-week-bar").filter({hasText:"세 번째 연속 일정"})).toHaveCount(0);
+ await expect(page.getByRole("button",{name:"2027-01-05 일정 6건",exact:true}).locator(".visit-day-more")).toHaveText("+4건");
  await page.getByRole("button",{name:"다음 달",exact:true}).click();await expect(page.locator(".visit-week-bar")).toHaveCount(0);
  await page.getByRole("button",{name:"이전 달",exact:true}).click();await expect(bar).toHaveCount(1);
 });
