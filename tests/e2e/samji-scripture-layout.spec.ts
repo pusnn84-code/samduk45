@@ -47,7 +47,7 @@ test('multiple chapter readings and PDF prose remain readable without changing s
   await expect(reading.locator('.samji-scripture-reference')).toHaveText('베드로전서 1장 22절, 4장 8-11절');
   await expect(reading.locator('.samji-scripture-number')).toHaveText(['1:22','4:8','4:9','4:10','4:11']);
   await expect(reading.locator('.samji-scripture-text')).toHaveText(verses.map(v=>v.text));
-  await expect(page.locator('.samji-prose p')).toHaveCount(2);
+  await expect(page.locator('.samji-prose p')).toHaveCount(3);await expect(page.locator('.samji-prose p').first()).toHaveText('“무엇보다도 마음으로 뜨겁게”');
   expect(await page.locator('.samji-prose p').first().evaluate(e=>getComputedStyle(e).whiteSpace)).toBe('normal');
   const ratio=await reading.evaluate(e=>{const s=getComputedStyle(e);return parseFloat(s.lineHeight)/parseFloat(s.fontSize);});expect(ratio).toBeLessThanOrEqual(1.7);
   for(const width of [320,390,430]){await page.setViewportSize({width,height:844});await expectNoOverflow(page);}
