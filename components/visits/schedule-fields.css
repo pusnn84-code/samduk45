@@ -4,3 +4,7 @@
 .visit-event-card[data-notification-target=true]{outline:2px solid #147f9f;outline-offset:3px}
 
 .schedule-clock-row{display:grid;grid-template-columns:minmax(0,1.35fr) repeat(2,minmax(0,1fr));gap:8px;align-items:center}.schedule-clock-row>select,.schedule-clock-row input{width:100%;min-width:0;min-height:46px;border:1px solid #cfd9de;border-radius:9px;background:#fff;padding:10px 8px;font:inherit}.schedule-clock-row>label{display:flex!important;align-items:center;gap:5px;min-width:0;white-space:nowrap}.schedule-clock-row input:disabled,.schedule-clock-row>select:disabled{background:#f0f3f5;color:#5a6870}
+
+.schedule-date-pair.is-single{grid-template-columns:1fr}
+.visit-ministry-form .schedule-multi-day{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:400}
+.schedule-multi-day input[type=checkbox]{width:20px!important;height:20px!important;min-height:20px!important;padding:0;margin:0;accent-color:#147f9f;flex:none}
