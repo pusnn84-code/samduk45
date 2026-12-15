@@ -49,14 +49,15 @@ export function YearWordCard({card,theme,index,expanded,busy,onToggle,onEdit,onD
  const verseButton=useRef<HTMLButtonElement>(null);
  const [activated,setActivated]=useState(own);
  const {result,failed,retry}=useCardImage(shown,theme,activated);
+ const personal=useCardImage(shown,undefined,own);
  return <div className="year-word-entry"><article className={"year-word-card"+(own?" year-word-own-card":"")}>
   <div className="year-word-card-top"><div className="year-word-person"><span>{wordRecipient(shown)}</span></div>
    <div>{onEdit&&<button type="button" className="year-word-icon" aria-label={`말씀 ${index+1} 수정`} disabled={busy} onClick={onEdit}><Icon name="edit"/></button>}
    {onDelete&&<button type="button" className="year-word-icon" aria-label={`말씀 ${index+1} 삭제`} disabled={busy} onClick={onDelete}><Icon name="delete"/></button>}</div>
   </div>
   <button ref={verseButton} type="button" className="year-word-verse" aria-label={own?`${wordRecipient(shown)} 말씀카드 크게 보기`:undefined} aria-haspopup="dialog" aria-expanded={expanded} aria-controls={expanded?"word-image-"+card.id:undefined} onClick={()=>{setActivated(true);onToggle();}}>
-   {own&&result?<img className="year-word-own-image" src={result.url} alt={`${card.year}년 ${wordRecipient(shown)}에게 주신 말씀. ${card.word} (${card.reference})`}/>:<><span className="year-word-card-text">{card.word}</span><span className="year-word-card-reference">{card.reference}</span></>}
+   {own&&personal.result?<img className="year-word-own-image" src={personal.result.url} alt={`${card.year}년 ${wordRecipient(shown)}에게 주신 말씀. ${card.word} (${card.reference})`}/>:<><span className="year-word-card-text">{card.word}</span><span className="year-word-card-reference">{card.reference}</span></>}
   </button>
-  {own&&!result&&<p className="year-word-image-state" role="status">{failed?<>말씀카드 이미지를 불러오지 못했습니다. <button type="button" onClick={retry}>다시 불러오기</button></>:"말씀카드 준비 중…"}</p>}
+  {own&&!personal.result&&<p className="year-word-image-state" role="status">{personal.failed?<>말씀카드 이미지를 불러오지 못했습니다. <button type="button" onClick={personal.retry}>다시 불러오기</button></>:"말씀카드 준비 중…"}</p>}
  </article>{expanded&&<FullCard card={shown} theme={theme} result={result} failed={failed} retry={retry} onClose={()=>{onToggle();requestAnimationFrame(()=>verseButton.current?.focus({preventScroll:true}));}}/>}</div>;
 }

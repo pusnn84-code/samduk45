@@ -161,7 +161,13 @@ test("own cards display the saved design; only the pastor can browse member word
   await page.screenshot({path:testInfo.outputPath("own-card-and-family-card.png"),fullPage:true});
   await page.getByRole("button",{name:`${self} 말씀카드 크게 보기`,exact:true}).click();
   await expect(page.getByRole("dialog")).toBeVisible();await expect(page.getByRole("button",{name:"이미지 저장",exact:true})).toBeEnabled();
-  const same=await page.evaluate(()=>document.querySelector<HTMLImageElement>(".year-word-own-image")?.src===document.querySelector<HTMLImageElement>(".year-word-full-image img")?.src);expect(same).toBe(true);
+  const same=await page.evaluate(()=>document.querySelector<HTMLImageElement>(".year-word-own-image")?.src===document.querySelector<HTMLImageElement>(".year-word-full-image img")?.src);expect(same).toBe(false);
+  const layout=await page.evaluate(()=>{
+   const own=document.querySelector<HTMLImageElement>(".year-word-own-image")!,full=document.querySelector<HTMLImageElement>(".year-word-full-image img")!;
+   const pixel=(image:HTMLImageElement)=>{const c=document.createElement("canvas");c.width=1;c.height=1;const ctx=c.getContext("2d")!;ctx.drawImage(image,80,80,1,1,0,0,1,1);return Array.from(ctx.getImageData(0,0,1,1).data).slice(0,3);};
+   return {ownHeight:own.naturalHeight,fullHeight:full.naturalHeight,ownPixel:pixel(own),fullPixel:pixel(full)};
+  });
+  expect(layout.fullHeight).toBeGreaterThan(layout.ownHeight);expect(layout.fullPixel).toEqual([237,246,250]);expect(layout.ownPixel).not.toEqual(layout.fullPixel);await expect(page.locator(".year-word-common h3")).toHaveCount(1);
   await page.screenshot({path:testInfo.outputPath("fullscreen-own-card.png"),fullPage:false});
   await page.keyboard.press("Escape");
   await login(admin,"admin");const memberResponse=await admin.request.get(`/api/year-word/members?year=2026&q=${encodeURIComponent(self)}`);expect(memberResponse.status()).toBe(200);
