@@ -5,7 +5,7 @@
 .visit-shared-layout .visit-calendar-week .visit-day.is-past{background:#fff;color:#929b98}
 .visit-shared-layout .visit-calendar-week .visit-day.is-selected{background:#fff;border-color:#e2e7e7;box-shadow:none}
 .visit-shared-layout .visit-calendar-week .visit-day-number{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;line-height:21px;flex:none;font-size:16px}
-.visit-shared-layout .visit-calendar-week .visit-day.is-selected .visit-day-number{border-radius:50%;background:#087f85;color:white}
+.visit-shared-layout .visit-calendar-week .visit-day.is-selected .visit-day-number{border-radius:0;background:transparent}
 .visit-shared-layout .visit-calendar-week .visit-day-entries{margin:0;width:100%;min-width:0;display:block}
 .visit-shared-layout .visit-calendar-week .visit-day-single{position:absolute;left:3px;right:3px;height:16px;display:flex;align-items:center;min-width:0}
 .visit-shared-layout .visit-calendar-week .visit-day-entry{display:flex;align-items:center;gap:3px;font-size:10px;line-height:16px;width:100%;min-width:0}
@@ -24,3 +24,7 @@
 
 /* Overflow is the second line, rather than an extra third line. */
 .visit-shared-layout .visit-calendar-week .visit-day-more{top:44px;bottom:auto;height:16px;line-height:16px;text-align:left}
+
+/* Weekend dates retain their colors, including past and selected dates. */
+.visit-shared-layout .visit-weekdays>span:first-child,.visit-shared-layout .visit-calendar-week .visit-day:nth-child(1) .visit-day-number{color:#a73543}
+.visit-shared-layout .visit-weekdays>span:last-child,.visit-shared-layout .visit-calendar-week .visit-day:nth-child(7) .visit-day-number{color:#263b66}
