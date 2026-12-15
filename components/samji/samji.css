@@ -31,3 +31,22 @@
 .samji-scripture{display:grid;gap:12px;font-size:var(--samji-font,20px);line-height:1.75}.samji-scripture-reference{font-size:.85em;font-weight:600;color:#546c78;margin-bottom:4px}.samji-scripture-verse{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:10px;align-items:baseline}.samji-scripture-verse.without-number{display:block}.samji-scripture-number{font-size:.82em;color:#6c7d82;font-variant-numeric:tabular-nums;min-width:20px}.samji-scripture-text{white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
 
 .samji-score-image-button{display:block;width:100%;padding:0!important;margin:0;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;cursor:zoom-in;line-height:0}.samji-score-image-button img{display:block}.samji-score-image-button:focus-visible{outline:3px solid #147f9f;outline-offset:4px}
+
+/* Reading rhythm follows screen width instead of the PDF's printed lines. */
+.samji-document{gap:28px}
+.samji-block p,.samji-question-text{line-height:1.65;word-break:normal;overflow-wrap:anywhere}
+.samji-prose{display:grid;gap:16px}
+.samji-prose p{white-space:normal}
+.samji-block h3,.samji-notes h3{padding:10px 14px;font-size:19px;margin-bottom:16px}
+.samji-block.is-scripture{padding:18px}
+.samji-scripture{line-height:1.65;gap:16px}
+.samji-scripture-reference{font-size:.85em;line-height:1.55;padding-bottom:10px;border-bottom:1px solid #e3e9ec;word-break:keep-all;overflow-wrap:anywhere}
+.samji-scripture-number{min-width:22px;font-size:.72em;white-space:nowrap;color:#647a85}
+.samji-scripture-text{word-break:normal;overflow-wrap:anywhere}
+.samji-question-text{white-space:normal}
+@media(max-width:600px){
+ .samji-shell{padding-inline:16px!important}
+ .samji-block.is-scripture{padding:16px}
+ .samji-block h3,.samji-notes h3{font-size:19px}
+ .samji-scripture-verse{column-gap:8px}
+}

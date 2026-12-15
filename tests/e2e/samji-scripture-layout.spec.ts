@@ -31,3 +31,27 @@ test('existing PDF scripture wraps naturally per verse without changing stored s
   const trace=JSON.parse(await readFile('.next/server/app/api/samji/[id]/route.js.nft.json','utf8'));expect(trace.files.some((file:string)=>file.replaceAll('\\','/').endsWith('/data/scripture-library/bible/60.json'))).toBe(true);
  }finally{await db`delete from prayer_app.samji_records where document_id=${id}`;await db`delete from prayer_app.samji_documents where id=${id}`;await db.end();}
 });
+
+test('multiple chapter readings and PDF prose remain readable without changing saved content',async({page},info)=>{
+ test.skip(process.env.E2E_DATABASE_READY!=='1','Disposable CI database only');
+ const url=new URL(process.env.DATABASE_URL!);if(process.env.CI!=='true'||!['localhost','127.0.0.1'].includes(url.hostname)||url.pathname!=='/prayer_e2e')throw Error('DISPOSABLE_DATABASE_REQUIRED');
+ const db=postgres(url.toString(),{ssl:'require',prepare:false,max:1}),id=randomUUID();
+ const book=JSON.parse(await readFile('data/scripture-library/bible/60.json','utf8')) as [number,number,string][][];
+ const verses=[[1,22],[4,8],[4,9],[4,10],[4,11]].map(([ch,n])=>({chapter:ch,n,text:scriptureVerseText(book[ch-1].find(([a,b,text])=>a<=n&&b>=n&&scriptureVerseText(text))![2])}));
+ const raw='베드로전서 1장 22절, 4장 8-11절\n1:22 '+verses[0].text+'\n4:8-11\n'+verses.slice(1).map(v=>v.n+' '+v.text.replace(/ /,'\n')).join('\n');
+ const content=[{id:randomUUID(),kind:'scripture',heading:'성경봉독',text:raw},{id:randomUUID(),kind:'text',heading:'말씀 속으로',text:'“무엇보다도 마음으로 뜨겁게”\n예루살렘 성전 뜰을 반대 방향으로\n걷는 이들이 있었다.\n\n우리도 이 세상을 순례하는 하나님의\n백성이다.'}];
+ try{
+  await db`insert into prayer_app.samji_documents(id,author_user_id,issue_date,title,content,source_name,source_sha256,source_data) values(${id},${e2eAccounts.admin.userId},'2026-12-13','여러 본문 가독성 검증',${db.json(content)},'synthetic.pdf',${createHash('sha256').update(id).digest('hex')},${Buffer.from('%PDF-1.4\n%%EOF')})`;
+  await login(page);await page.goto('/samji');await page.locator('.samji-list-item[data-document-id="'+id+'"]').click();
+  const reading=page.getByRole('region',{name:'성경 본문',exact:true});
+  await expect(reading.locator('.samji-scripture-reference')).toHaveText('베드로전서 1장 22절, 4장 8-11절');
+  await expect(reading.locator('.samji-scripture-number')).toHaveText(['1:22','4:8','4:9','4:10','4:11']);
+  await expect(reading.locator('.samji-scripture-text')).toHaveText(verses.map(v=>v.text));
+  await expect(page.locator('.samji-prose p')).toHaveCount(2);
+  expect(await page.locator('.samji-prose p').first().evaluate(e=>getComputedStyle(e).whiteSpace)).toBe('normal');
+  const ratio=await reading.evaluate(e=>{const s=getComputedStyle(e);return parseFloat(s.lineHeight)/parseFloat(s.fontSize);});expect(ratio).toBeLessThanOrEqual(1.7);
+  for(const width of [320,390,430]){await page.setViewportSize({width,height:844});await expectNoOverflow(page);}
+  await page.screenshot({path:info.outputPath('samji-multiple-passages-readable.png'),fullPage:true});
+  const saved=await(await page.request.get('/api/samji/'+id)).json();expect(saved.document.content).toEqual(content);
+ }finally{await db`delete from prayer_app.samji_records where document_id=${id}`;await db`delete from prayer_app.samji_documents where id=${id}`;await db.end();}
+});

@@ -8,9 +8,11 @@ const books=new Map<number,Promise<Row[][]>>();
 async function layout(text:string){
  const header=samjiScriptureReference(text);if(!header)return formatSamjiScripture(text);
  try{
-  let loading=books.get(header.ref.book);if(!loading){loading=readFile(path.join(process.cwd(),'data','scripture-library','bible',header.ref.book+'.json'),'utf8').then(value=>JSON.parse(value) as Row[][]);books.set(header.ref.book,loading);void loading.catch(()=>books.delete(header.ref.book));}
-  const chapters=await loading,ref=header.ref;
-  const canonical=(chapters[ref.chapter-1]??[]).filter(([first,last])=>first<=ref.last&&last>=ref.first).map(([first,last,text])=>({first,last,text:scriptureVerseText(text)})).filter(v=>v.text);
+  const canonical=(await Promise.all(header.refs.map(async ref=>{
+   let loading=books.get(ref.book);if(!loading){loading=readFile(path.join(process.cwd(),'data','scripture-library','bible',ref.book+'.json'),'utf8').then(value=>JSON.parse(value) as Row[][]);books.set(ref.book,loading);void loading.catch(()=>books.delete(ref.book));}
+   const chapters=await loading;
+   return (chapters[ref.chapter-1]??[]).filter(([first,last])=>first<=ref.last&&last>=ref.first).map(([first,last,text])=>({first,last,chapter:ref.chapter,text:scriptureVerseText(text)})).filter(v=>v.text);
+  }))).flat();
   return formatSamjiScripture(text,canonical);
  }catch{return formatSamjiScripture(text);}
 }

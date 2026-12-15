@@ -26,3 +26,21 @@ it('keeps legacy heading references and multiple passages without removing verse
  expect(samjiScriptureSource('19 같은 말씀','성경통독 · 베드로전서 1장 19절')).toBe('베드로전서 1장 19절\n19 같은 말씀');
  const raw='성경봉독\n베드로전서 1장 22절, 4장 8-11절\n성경봉독\n베드로전서 1장 22절, 4장 8-11절\n1:22 서로 사랑하라\n4:8-11\n8 뜨겁게 서로 사랑하라';const value=samjiScriptureSource(raw);expect(value.match(/베드로전서/g)).toHaveLength(1);expect(value).toContain('1:22 서로 사랑하라');expect(value).toContain('4:8-11');expect(value).toContain('8 뜨겁게 서로 사랑하라');
 });
+
+it('separates chapter-qualified verses across several passages and repairs each against its own chapter',()=>{
+ const raw='베드로전서 1장 22절, 4장 8-11절\n1:22 너희가 진리를\n순종함으로\n4:8-11\n8 무엇보다도 뜨겁게 서로\n사랑할지니\n9 서로 대접하기를 원망 없이\n하고\n10 각각 은사를\n받은 대로\n11 누가 말하려면';
+ const value=formatSamjiScripture(raw,[{chapter:1,first:22,last:22,text:'너희가 진리를 순종함으로'},{chapter:4,first:8,last:8,text:'무엇보다도 뜨겁게 서로 사랑할지니'},{chapter:4,first:9,last:9,text:'서로 대접하기를 원망 없이 하고'}]);
+ expect(value.reference).toBe('베드로전서 1장 22절, 4장 8-11절');
+ expect(value.paragraphs.map(p=>p.number)).toEqual(['1:22','4:8','4:9','4:10','4:11']);
+ expect(value.paragraphs[0].text).toBe('너희가 진리를 순종함으로');
+ expect(value.paragraphs[2].text).toBe('서로 대접하기를 원망 없이 하고');
+ expect(value.paragraphs.some(p=>p.text.includes('4:8-11'))).toBe(false);
+});
+it('reads a reference whose range wraps onto the next printed line',()=>{
+ const value=formatSamjiScripture('베드로전서 1장 22절, 4장 8-\n11절\n1:22 서로 사랑하라\n4:8-11\n8 뜨겁게 사랑하라');
+ expect(value.reference).toBe('베드로전서 1장 22절, 4장 8- 11절');
+ expect(value.paragraphs).toEqual([{number:'1:22',text:'서로 사랑하라'},{number:'4:8',text:'뜨겁게 사랑하라'}]);
+});
+it('retains chapter-qualified manually edited text',()=>{
+ expect(formatSamjiScripture('요 15:4\n15:4 내가 적은\n짧은 말씀',[{chapter:15,first:4,last:4,text:'내 안에 거하라 나도 너희 안에 거하리라'}]).paragraphs).toEqual([{number:'4',text:'내가 적은 짧은 말씀'}]);
+});
