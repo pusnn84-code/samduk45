@@ -26,6 +26,14 @@ describe("readable exported word image wrapping",()=>{
   expect(wrapCardWord("내 안에 거하라\n나도 너희 안에 거하리라",20,s=>s.length)).toEqual(result);
   expect(wrapCardWord("가".repeat(100),20,s=>s.length).join("")).toBe("가".repeat(100));
  });
+ it("keeps dependent Korean phrases together without losing scripture",()=>{
+  const text="하나님께서 하신 일을 기억하고 높이라";
+  const result=wrapCardWord(text,12,s=>s.length);
+  expect(result.join(" ")).toBe(text);
+  expect(result.some((line,i)=>/하신$/.test(line)&&i<result.length-1)).toBe(false);
+  const manual="너는 하나님께서 하신 일을\n기억하고 높일지니라";
+  expect(wrapCardWord(manual,50,s=>s.length)).toEqual(manual.split("\n"));
+ });
  it("chooses an appropriate drawing and defaults to the Bible for unmatched passages",()=>{
   expect(wordCardArt(card)).toBe("/year-word-art/13.webp");
   expect(wordCardArt({...card,word:"여호와는 나의 목자시니"})).toBe("/year-word-art/27.webp");

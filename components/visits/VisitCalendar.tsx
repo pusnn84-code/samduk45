@@ -1,9 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import type { VisitDateAvailability } from "../../src/features/visits/types";
 import { fetchJson } from "../../src/lib/fetch-json";
-import { entryTitle, type CalendarEntry } from "../../src/features/visits/shared-calendar-policy";
+import { entryTitle, displayTime, type CalendarEntry } from "../../src/features/visits/shared-calendar-policy";
+
+import {calendarSpans,calendarWeeks,calendarEntryKey} from "../../src/features/visits/calendar-spans";
+import "./calendar-spans.css";
 
 function currentSeoulMonth(): string {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -29,10 +32,7 @@ function dayNumber(date: string): number {
   return Number(date.slice(-2));
 }
 
-function weekday(date: string): number {
-  const [year, month, day] = date.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, day)).getUTCDay();
-}
+
 
 export function VisitCalendar({
   selectedDate,
@@ -124,7 +124,9 @@ export function VisitCalendar({
     setMonth((value) => moveMonth(value, amount));
   }
 
-  const leadingCells = dates.length === 0 ? 0 : weekday(dates[0].date);
+  const monthEntries=!loading&&result?result.entries:[];
+  const grouped=calendarSpans(monthEntries),weeks=calendarWeeks(dates.map(d=>d.date),grouped.spans);
+  const byDate=new Map(dates.map(d=>[d.date,d]));
   const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 
   return (
@@ -163,33 +165,30 @@ export function VisitCalendar({
           <button className="text-button" type="button" onClick={() => setRetryKey((value) => value + 1)}>다시 확인</button>
         </div>
       ) : (
-        <div className="visit-calendar-grid">
-          {Array.from({ length: leadingCells }, (_, index) => (
-            <span className="visit-day-spacer" key={"spacer-" + index} />
-          ))}
-          {dates.map((item) => {
-            const selected = selectedDate === item.date;
-            const entries = result?.entries.filter(entry => entry.date === item.date) ?? [];
-
-            return (
-              <button
-                key={item.date}
-                type="button"
-                className={[
-                  "visit-day",
-                  item.available ? "is-available" : "is-unavailable",
-                  item.date<today ? "is-past" : "",
-                  selected ? "is-selected" : "",
-                ].filter(Boolean).join(" ")}
-                onClick={() => onSelect(item.date)}
-                aria-pressed={selected}
-                aria-label={item.date + (entries.length ? ` 일정 ${entries.length}건` : " 일정 없음")}
-              >
-                <span>{dayNumber(item.date)}</span>
-                <div className="visit-day-entries">{entries.slice(0,2).map(entry => <span className="visit-day-entry" key={entry.id} title={entryTitle(entry)}><i className={`visit-status-dot is-${entry.status}`} /><span>{entry.title}</span></span>)}{entries.length>2&&<span className="visit-day-more">+{entries.length-2}</span>}</div>
-              </button>
-            );
+        <div className="visit-calendar-grid visit-calendar-weeks">
+         {weeks.map((week,index)=><div key={index} className="visit-calendar-week" style={{"--visit-bar-lanes":week.lanes} as CSSProperties}>
+          {week.dates.map((date,n)=>{
+           if(!date)return <span key={n} className="visit-day-spacer" style={{gridColumn:n+1,gridRow:1}}/>;
+           const item=byDate.get(date)!,entries=monthEntries.filter(e=>e.date===date),single=entries.filter(e=>!grouped.covered.has(calendarEntryKey(e))),limit=week.lanes>1?1:2;
+           return <button key={date} type="button" className={["visit-day",item.available?"is-available":"is-unavailable",date<today?"is-past":"",selectedDate===date?"is-selected":""].filter(Boolean).join(" ")}
+            style={{gridColumn:n+1,gridRow:1}} onClick={()=>onSelect(date)} aria-pressed={selectedDate===date} aria-label={date+(entries.length?` 일정 ${entries.length}건`:" 일정 없음")}>
+            <span className="visit-day-number">{dayNumber(date)}</span>
+            <div className="visit-day-entries">{single.slice(0,limit).map(e=><span className="visit-day-single" key={calendarEntryKey(e)} title={entryTitle(e)}>
+             <span className="visit-day-entry"><i className={`visit-status-dot is-${e.status}`}/><span>{e.title}</span></span>
+             {!e.allDay&&e.time&&<span className="visit-day-entry-time">{displayTime(e.time)}</span>}
+            </span>)}{single.length>limit&&<span className="visit-day-more">+{single.length-limit}건</span>}</div>
+           </button>;
           })}
+          {week.segments.map(segment=><button key={segment.span.key} type="button"
+           className={`visit-week-bar is-${segment.span.entry.status}${segment.before?" continues-before":""}${segment.after?" continues-after":""}`}
+           style={{gridColumn:`${segment.column} / span ${segment.length}`,gridRow:1,marginTop:34+segment.lane*26}}
+           data-first-date={segment.dates[0]} data-last-date={segment.dates[segment.dates.length-1]}
+           title={entryTitle(segment.span.entry)+" · "+segment.span.start+" ~ "+segment.span.end}
+           aria-label={entryTitle(segment.span.entry)+" "+segment.dates[0]+" ~ "+segment.dates[segment.dates.length-1]}
+           onClick={event=>{const rect=event.currentTarget.getBoundingClientRect();const offset=Math.max(0,Math.min(segment.dates.length-1,Math.floor((event.clientX-rect.left)/rect.width*segment.dates.length)));onSelect(event.detail===0?(segment.dates.includes(selectedDate??"")?selectedDate!:segment.dates[0]):segment.dates[offset]);}}>
+           <span>{segment.before?"‹ ":""}{entryTitle(segment.span.entry)}{segment.after?" ›":""}</span>
+          </button>)}
+         </div>)}
         </div>
       )}
 

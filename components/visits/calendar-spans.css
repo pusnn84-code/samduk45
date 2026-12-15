@@ -1,0 +1,21 @@
+.visit-shared-layout .visit-calendar-weeks{display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
+.visit-shared-layout .visit-calendar-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));column-gap:4px;position:relative;min-width:0}
+.visit-shared-layout .visit-calendar-week .visit-day{align-self:stretch;min-height:calc(82px + var(--visit-bar-lanes,0)*26px);padding:6px 3px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;aspect-ratio:auto}
+.visit-shared-layout .visit-calendar-week .visit-day-number{line-height:24px;flex:none}
+.visit-shared-layout .visit-calendar-week .visit-day-entries{margin-top:calc(var(--visit-bar-lanes,0)*26px);width:100%;min-width:0;display:flex;flex-direction:column;gap:4px}
+.visit-shared-layout .visit-calendar-week .visit-day-single{display:block;width:100%;min-width:0}
+.visit-shared-layout .visit-calendar-week .visit-day-entry{font-size:10px;line-height:14px}
+.visit-shared-layout .visit-calendar-week .visit-day-entry-time{display:block;white-space:nowrap;font-size:9px;line-height:13px;font-weight:400;color:#64716e}
+.visit-shared-layout .visit-calendar-week .visit-day-more{font-size:10px;line-height:14px;color:#147f78}
+.visit-shared-layout .visit-calendar-week .visit-week-bar{z-index:1;align-self:start;justify-self:stretch;display:flex;align-items:center;justify-content:flex-start;height:22px;min-height:22px;margin-inline:1px;padding:2px 5px;border:0;border-radius:7px;background:#147f78;color:#fff;font-size:11px;line-height:18px;min-width:0;max-width:100%;overflow:hidden}
+.visit-shared-layout .visit-week-bar>span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.visit-shared-layout .visit-calendar-week .visit-week-bar.is-requested{background:#f5d88a;color:#694c0d}
+.visit-shared-layout .visit-calendar-week .visit-week-bar.is-unavailable{background:#f5c8c8;color:#7d2929}
+.visit-shared-layout .visit-calendar-week .visit-week-bar.is-completed{background:#dce8e2;color:#435f50}
+.visit-shared-layout .visit-week-bar.continues-before{border-top-left-radius:2px;border-bottom-left-radius:2px}
+.visit-shared-layout .visit-week-bar.continues-after{border-top-right-radius:2px;border-bottom-right-radius:2px}
+.visit-shared-layout .visit-week-bar:focus-visible{outline:2px solid #183e4b;outline-offset:2px}
+.visit-shared-layout .visit-calendar-week .visit-day-spacer{aspect-ratio:auto}
+@media(min-width:600px){.visit-calendar-week .visit-day-entry{font-size:12px}.visit-calendar-week .visit-day-entry-time{font-size:10px}.visit-calendar-week .visit-week-bar{font-size:12px}}
+
+.visit-event-heading h4,.visit-event-card p{word-break:keep-all;overflow-wrap:anywhere}

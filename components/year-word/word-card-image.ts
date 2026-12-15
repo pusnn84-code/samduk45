@@ -19,7 +19,14 @@ export function wrapWord(text:string,maxWidth:number,measure:(text:string)=>numb
  }
  return lines;
 }
-/** Keep words together and rebalance a short last line instead of leaving an orphan. */
+// Prefer complete phrases; keep explicit paragraph breaks and all scripture text.
+function phraseBreakCost(left:string,right:string,width:number){
+ const last=left.split(" ").at(-1)??"",first=right.split(" ")[0];
+ const dependent=/^(?:것|것을|것이|것은|수|줄|바|때|분|자를|자가)(?:[,.!?]|$)/.test(first);
+ const modifier=/(?:의|하신|주신|하시는|주시는|모든|어떤|같은|다른)$/.test(last);
+ return dependent||modifier?width*2:0;
+}
+/** Keep words together and rebalance short or incomplete phrases. */
 export function wrapCardWord(text:string,width:number,measure:(text:string)=>number):string[]{
  const result:string[]=[];
  for(const paragraph of text.replace(/\r/g,"").split("\n")){
@@ -30,15 +37,16 @@ export function wrapCardWord(text:string,width:number,measure:(text:string)=>num
    if(line&&measure(next)>width){wrapped.push(...wrapWord(line,width,measure));line=token;}else line=next;
   }
   wrapped.push(...wrapWord(line,width,measure));
-  if(wrapped.length>1&&measure(wrapped.at(-1)!)<width*.4){
-   const tail=wrapped.slice(-2).join(" "),tokens=tail.split(" ");let best:string[]|undefined,cost=Infinity;
+  for(let pair=0;pair<wrapped.length-1;pair++){
+   if(!(pair===wrapped.length-2&&measure(wrapped[pair+1])<width*.4)&&!phraseBreakCost(wrapped[pair],wrapped[pair+1],width))continue;
+   const tail=wrapped.slice(pair,pair+2).join(" "),tokens=tail.split(" ");let best:string[]|undefined,cost=Infinity;
    for(let i=1;i<tokens.length;i++){
     const left=tokens.slice(0,i).join(" "),right=tokens.slice(i).join(" "),a=measure(left),b=measure(right);
     if(a>width||b>width)continue;
-    const score=Math.abs(a-b)-(/[라다요]$/.test(left)&&Math.min(a,b)>Math.max(a,b)*.5?width*.25:0);
+    const score=phraseBreakCost(left,right,width)+Math.abs(a-b)-(/[라다요]$/.test(left)&&Math.min(a,b)>Math.max(a,b)*.5?width*.25:0);
     if(score<cost){cost=score;best=[left,right];}
    }
-   if(best)wrapped.splice(-2,2,...best);
+   if(best)wrapped.splice(pair,2,...best);
   }
   result.push(...wrapped);
  }
@@ -50,7 +58,7 @@ export async function wordCardImage(card:Card,theme?:Theme):Promise<File>{
  const [art,logo]=await Promise.all([loadImage(artPath),loadImage("/year-word-art/samduk-church-proportional.svg"),loadFont()]);
  const canvas=document.createElement("canvas");canvas.width=1080;
  const c=canvas.getContext("2d");if(!c)throw Error("CANVAS_UNAVAILABLE");
- const lines=(text:string,size:number,family=sans,width=680)=>{c.font=`${size}px ${family}`;return wrapWord(text,width,s=>c.measureText(s).width);};
+ const lines=(text:string,size:number,family=sans,width=680)=>{c.font=`${size}px ${family}`;return wrapCardWord(text,width,s=>c.measureText(s).width);};
  const title=theme?lines(theme.theme,50,sans,650):[],english=theme?.english?lines(theme.english,25,sans,650):[];
  const common=theme?wrapCardWord(theme.word,650,s=>{c.font=`28px ${sans}`;return c.measureText(s).width;}):[];
  const commonRef=theme?lines(theme.reference,23):[];
