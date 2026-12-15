@@ -7,7 +7,7 @@ export type MinistryScheduleInitial={id:string;title:string;startDate:string;eve
 export function MinistryScheduleForm({date,onSuccess,onClose,initial}:{date:string;onSuccess:(date?:string)=>void;onClose:()=>void;initial?:MinistryScheduleInitial}){
  const [status,setStatus]=useState<"requested"|"confirmed">(initial?.status??"confirmed");
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[start,setStart]=useState(initial?.startDate??date),[end,setEnd]=useState(initial?.eventEndDate??initial?.startDate??date),[time,setTime]=useState(initial?.time??"14:00"),[allDay,setAllDay]=useState(initial?.allDay??false),[repeat,setRepeat]=useState(initial?.repeat??"none"),[until,setUntil]=useState(initial?.endDate??""),[multiDay,setMultiDay]=useState(Boolean(initial?.eventEndDate&&initial.eventEndDate!==initial.startDate));
- function changeRepeat(next:string){
+ function changeRepeat(next:MinistryScheduleInitial["repeat"]){
   setError("");
   if(next!=="none"){
    const interval=next==="biweekly"?14:7;
@@ -34,7 +34,7 @@ export function MinistryScheduleForm({date,onSuccess,onClose,initial}:{date:stri
  return <form onSubmit={submit} className="card admin-form visit-ministry-form" aria-label={initial?"목회일정 수정":"목회일정 등록"}><h3>{initial?"목회일정 수정":"목회일정 등록"}</h3>{initial&&initial.repeat!=="none"&&<p className="helper-text">반복 일정 전체에 적용됩니다.</p>}
  <label>일정 제목<input name="title" defaultValue={initial?.title??""} required maxLength={120} placeholder="예: 목요전도대" disabled={busy}/></label>
  <ScheduleStatus value={status} onChange={setStatus} disabled={busy}/>
- <label>반복<select aria-label="반복" value={repeat} onChange={event=>changeRepeat(event.target.value)} disabled={busy}><option value="none">반복 안 함</option><option value="weekly">매주 같은 요일</option><option value="biweekly">격주 (2주마다)</option></select></label>
+ <label>반복<select aria-label="반복" value={repeat} onChange={event=>changeRepeat(event.target.value as MinistryScheduleInitial["repeat"])} disabled={busy}><option value="none">반복 안 함</option><option value="weekly">매주 같은 요일</option><option value="biweekly">격주 (2주마다)</option></select></label>
  <ScheduleDates start={start} end={end} onStart={setStart} onEnd={setEnd} disabled={busy} showEnd={repeat==="none"||multiDay} endLabel={repeat==="none"?"종료일":"한 회 일정 종료일"}/>
  {repeat!=="none"&&<>
   <label className="schedule-multi-day"><input type="checkbox" checked={multiDay} disabled={busy} onChange={event=>{setMultiDay(event.target.checked);if(!event.target.checked)setEnd(start);setError("");}}/>한 번의 일정이 여러 날 진행</label>
