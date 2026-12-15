@@ -9,7 +9,6 @@ export function HymnScore({ hymn }: { hymn: Hymn }) {
   const title = `${hymn.number}장 ${hymn.title}`;
 
   return <>
-    <h2>{title}</h2>
     <div className="scripture-score card">
       {hymn.files.length > 1 && <label>
         악보 선택
