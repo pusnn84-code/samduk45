@@ -1,5 +1,5 @@
 import {describe,it,expect} from "vitest";
-import {calendarSpans,calendarWeeks,calendarEntryKey} from "../../src/features/visits/calendar-spans";
+import {calendarSpans,calendarWeeks,calendarVisibleSegments,calendarEntryKey} from "../../src/features/visits/calendar-spans";
 import type {CalendarEntry} from "../../src/features/visits/shared-calendar-policy";
 const entry=(date:string,extra:Partial<CalendarEntry>={}):CalendarEntry=>({id:date,date,title:"새해특별밤기도회",sam:null,time:"19:00",location:"예배당",kind:"ministry",status:"confirmed",...extra});
 const dates=Array.from({length:31},(_,i)=>"2027-01-"+String(i+1).padStart(2,"0"));
@@ -36,4 +36,15 @@ describe("calendar spanning bars without changing event data",()=>{
   const {spans}=calendarSpans([entry(dates[4],{id:"a",startDate:dates[4],endDate:dates[5]}),entry(dates[4],{id:"b",startDate:dates[4],endDate:dates[5],status:"requested"})]);
   expect(spans).toHaveLength(2);expect(calendarWeeks(dates,spans)[1].lanes).toBe(2);
  });
+});
+
+it("reserves the second line for +N and splits a bar only on overflowing dates",()=>{
+ const entries=dates.slice(3,8).map(d=>entry(d));
+ entries.push(...dates.slice(3,8).map(d=>entry(d,{id:"second-"+d,title:"두 번째 일정"})),entry(dates[5],{id:"visit",kind:"visit",title:"심방"}));
+ const group=calendarSpans(entries),week=calendarWeeks(dates,group.spans)[1];
+ const visible=calendarVisibleSegments(week,entries);
+ expect(visible.filter(s=>s.lane===1).map(s=>s.dates)).toEqual([dates.slice(3,5),dates.slice(6,8)]);
+ expect(visible.filter(s=>s.dates.includes(dates[5]))).toHaveLength(1);
+ expect(visible.filter(s=>s.dates.includes(dates[4]))).toHaveLength(2);
+ expect(entries.filter(e=>e.date===dates[5])).toHaveLength(3);
 });

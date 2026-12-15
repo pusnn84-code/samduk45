@@ -43,3 +43,17 @@ export function calendarWeeks(dates:string[],spans:CalendarSpan[]):CalendarWeek[
  }
  return weeks;
 }
+
+/** Reserve the second line for the overflow count on busy days. */
+export function calendarVisibleSegments(week:CalendarWeek,entries:CalendarEntry[]):CalendarSegment[]{
+ const counts=new Map<string,number>();for(const entry of entries)counts.set(entry.date,(counts.get(entry.date)??0)+1);
+ return week.segments.flatMap(segment=>{
+  if(segment.lane>1)return [];
+  const runs:string[][]=[];let run:string[]=[];
+  for(const date of segment.dates){
+   if(segment.lane===0||(counts.get(date)??0)<=2)run.push(date);
+   else if(run.length){runs.push(run);run=[];}
+  }if(run.length)runs.push(run);
+  return runs.map(dates=>({...segment,dates,column:week.dates.indexOf(dates[0])+1,length:dates.length,before:segment.span.start<dates[0],after:segment.span.end>dates[dates.length-1]}));
+ });
+}

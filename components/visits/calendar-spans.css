@@ -21,3 +21,6 @@
 .visit-shared-layout .visit-week-bar:focus-visible,.visit-shared-layout .visit-calendar-week .visit-day:focus-visible{outline:2px solid #183e4b;outline-offset:-2px}
 .visit-event-heading h4,.visit-event-card p{word-break:keep-all;overflow-wrap:anywhere}
 @media(min-width:600px){.visit-shared-layout .visit-calendar-week .visit-day-entry,.visit-shared-layout .visit-calendar-week .visit-week-bar{font-size:12px}}
+
+/* Overflow is the second line, rather than an extra third line. */
+.visit-shared-layout .visit-calendar-week .visit-day-more{top:60px;bottom:auto;height:22px;line-height:22px;text-align:left}

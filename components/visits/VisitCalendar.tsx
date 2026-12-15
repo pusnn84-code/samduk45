@@ -5,7 +5,7 @@ import type { VisitDateAvailability } from "../../src/features/visits/types";
 import { fetchJson } from "../../src/lib/fetch-json";
 import { entryTitle, type CalendarEntry } from "../../src/features/visits/shared-calendar-policy";
 
-import {calendarSpans,calendarWeeks,calendarEntryKey} from "../../src/features/visits/calendar-spans";
+import {calendarSpans,calendarWeeks,calendarVisibleSegments,calendarEntryKey} from "../../src/features/visits/calendar-spans";
 import "./calendar-spans.css";
 
 function currentSeoulMonth(): string {
@@ -166,12 +166,12 @@ export function VisitCalendar({
         </div>
       ) : (
         <div className="visit-calendar-grid visit-calendar-weeks">
-         {weeks.map((week,index)=><div key={index} className="visit-calendar-week">
+         {weeks.map((week,index)=>{const visible=calendarVisibleSegments(week,monthEntries);return <div key={index} className="visit-calendar-week">
           {week.dates.map((date,n)=>{
            if(!date)return <span key={n} className="visit-day-spacer" style={{gridColumn:n+1,gridRow:1}}/>;
            const item=byDate.get(date)!,entries=monthEntries.filter(e=>e.date===date);
-           const bars=week.segments.filter(segment=>segment.lane<2&&segment.dates.includes(date));
-           const free=[0,1].filter(lane=>!bars.some(segment=>segment.lane===lane));
+           const bars=visible.filter(segment=>segment.dates.includes(date));
+           const free=(entries.length>2?[0]:[0,1]).filter(lane=>!bars.some(segment=>segment.lane===lane));
            const single=entries.filter(e=>!grouped.covered.has(calendarEntryKey(e))).slice(0,free.length);
            const more=Math.max(0,entries.length-bars.length-single.length);
            return <button key={date} type="button" className={["visit-day",item.available?"is-available":"is-unavailable",date<today?"is-past":"",selectedDate===date?"is-selected":""].filter(Boolean).join(" ")}
@@ -182,7 +182,7 @@ export function VisitCalendar({
             </span>)}{more>0&&<span className="visit-day-more">+{more}건</span>}</div>
            </button>;
           })}
-          {week.segments.filter(segment=>segment.lane<2).map(segment=><button key={segment.span.key} type="button"
+          {visible.map(segment=><button key={segment.span.key+":"+segment.dates[0]} type="button"
            className={`visit-week-bar is-${segment.span.entry.status}${segment.before?" continues-before":""}${segment.after?" continues-after":""}`}
            style={{gridColumn:`${segment.column} / span ${segment.length}`,gridRow:1,marginTop:34+segment.lane*26}}
            data-first-date={segment.dates[0]} data-last-date={segment.dates[segment.dates.length-1]}
@@ -191,7 +191,7 @@ export function VisitCalendar({
            onClick={event=>{const rect=event.currentTarget.getBoundingClientRect();const offset=Math.max(0,Math.min(segment.dates.length-1,Math.floor((event.clientX-rect.left)/rect.width*segment.dates.length)));onSelect(event.detail===0?(segment.dates.includes(selectedDate??"")?selectedDate!:segment.dates[0]):segment.dates[offset]);}}>
            <i className={`visit-status-dot is-${segment.span.entry.status}`} aria-label={segment.span.entry.status==="requested"?"대기":segment.span.entry.status==="unavailable"?"불가":"확정"}/><span>{segment.before?"‹ ":""}{entryTitle(segment.span.entry)}{segment.after?" ›":""}</span>
           </button>)}
-         </div>)}
+         </div>;})}
         </div>
       )}
 
