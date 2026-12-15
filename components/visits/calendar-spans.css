@@ -1,17 +1,17 @@
-.visit-shared-layout .visit-calendar-weeks{display:grid;grid-template-columns:minmax(0,1fr);gap:0;border-top:1px solid #e2e7e7;border-left:1px solid #e2e7e7;border-radius:0;overflow:hidden}
-.visit-shared-layout .visit-calendar-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;position:relative;min-width:0;height:112px}
-.visit-shared-layout .visit-calendar-week .visit-day,.visit-shared-layout .visit-calendar-week .visit-day-spacer{height:112px;min-height:112px;max-height:112px;box-sizing:border-box;border:0;border-right:1px solid #e2e7e7;border-bottom:1px solid #e2e7e7;border-radius:0;background:#fff;aspect-ratio:auto}
-.visit-shared-layout .visit-calendar-week .visit-day{position:relative;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:0;color:#263b32;box-shadow:none}
+.visit-shared-layout .visit-calendar-weeks{display:grid;grid-template-columns:minmax(0,1fr);container-type:inline-size;gap:0;border-top:1px solid #e2e7e7;border-left:1px solid #e2e7e7;border-radius:0;overflow:hidden}
+.visit-shared-layout .visit-calendar-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;position:relative;min-width:0;height:max(64px,calc(100cqw / 7))}
+.visit-shared-layout .visit-calendar-week .visit-day,.visit-shared-layout .visit-calendar-week .visit-day-spacer{height:100%;min-height:0;max-height:none;box-sizing:border-box;border:0;border-right:1px solid #e2e7e7;border-bottom:1px solid #e2e7e7;border-radius:0;background:#fff;aspect-ratio:auto}
+.visit-shared-layout .visit-calendar-week .visit-day{position:relative;padding:2px 2px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:0;color:#263b32;box-shadow:none}
 .visit-shared-layout .visit-calendar-week .visit-day.is-past{background:#fff;color:#929b98}
 .visit-shared-layout .visit-calendar-week .visit-day.is-selected{background:#fff;border-color:#e2e7e7;box-shadow:none}
-.visit-shared-layout .visit-calendar-week .visit-day-number{display:inline-flex;align-items:center;justify-content:center;width:27px;height:27px;line-height:27px;flex:none;font-size:16px}
+.visit-shared-layout .visit-calendar-week .visit-day-number{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;line-height:21px;flex:none;font-size:16px}
 .visit-shared-layout .visit-calendar-week .visit-day.is-selected .visit-day-number{border-radius:50%;background:#087f85;color:white}
 .visit-shared-layout .visit-calendar-week .visit-day-entries{margin:0;width:100%;min-width:0;display:block}
-.visit-shared-layout .visit-calendar-week .visit-day-single{position:absolute;left:3px;right:3px;height:22px;display:flex;align-items:center;min-width:0}
-.visit-shared-layout .visit-calendar-week .visit-day-entry{display:flex;align-items:center;gap:3px;font-size:11px;line-height:20px;width:100%;min-width:0}
+.visit-shared-layout .visit-calendar-week .visit-day-single{position:absolute;left:3px;right:3px;height:16px;display:flex;align-items:center;min-width:0}
+.visit-shared-layout .visit-calendar-week .visit-day-entry{display:flex;align-items:center;gap:3px;font-size:10px;line-height:16px;width:100%;min-width:0}
 .visit-shared-layout .visit-calendar-week .visit-day-entry>span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:500;min-width:0}
 .visit-shared-layout .visit-calendar-week .visit-day-more{position:absolute;bottom:5px;left:3px;right:3px;font-size:10px;line-height:16px;color:#147f78;font-weight:500}
-.visit-shared-layout .visit-calendar-week .visit-week-bar{z-index:1;align-self:start;justify-self:stretch;display:flex;align-items:center;justify-content:flex-start;gap:4px;height:22px;min-height:22px;margin-inline:2px;padding:2px 5px;border:0;border-radius:5px;background:#ddf1ec;color:#244d46;font-size:11px;line-height:18px;min-width:0;max-width:100%;overflow:hidden}
+.visit-shared-layout .visit-calendar-week .visit-week-bar{z-index:1;align-self:start;justify-self:stretch;display:flex;align-items:center;justify-content:flex-start;gap:4px;height:16px;min-height:16px;margin-inline:2px;padding:2px 5px;border:0;border-radius:5px;background:#ddf1ec;color:#244d46;font-size:10px;line-height:12px;min-width:0;max-width:100%;overflow:hidden}
 .visit-shared-layout .visit-week-bar>span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .visit-shared-layout .visit-calendar-week .visit-week-bar.is-requested{background:#fff2cf;color:#694c0d}
 .visit-shared-layout .visit-calendar-week .visit-week-bar.is-unavailable{background:#fbe6e5;color:#7d2929}
@@ -23,4 +23,4 @@
 @media(min-width:600px){.visit-shared-layout .visit-calendar-week .visit-day-entry,.visit-shared-layout .visit-calendar-week .visit-week-bar{font-size:12px}}
 
 /* Overflow is the second line, rather than an extra third line. */
-.visit-shared-layout .visit-calendar-week .visit-day-more{top:60px;bottom:auto;height:22px;line-height:22px;text-align:left}
+.visit-shared-layout .visit-calendar-week .visit-day-more{top:44px;bottom:auto;height:16px;line-height:16px;text-align:left}

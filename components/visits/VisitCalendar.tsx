@@ -177,14 +177,14 @@ export function VisitCalendar({
            return <button key={date} type="button" className={["visit-day",item.available?"is-available":"is-unavailable",date<today?"is-past":"",selectedDate===date?"is-selected":""].filter(Boolean).join(" ")}
             style={{gridColumn:n+1,gridRow:1}} onClick={()=>onSelect(date)} aria-pressed={selectedDate===date} aria-label={date+(entries.length?` 일정 ${entries.length}건`:" 일정 없음")}>
             <span className="visit-day-number">{dayNumber(date)}</span>
-            <div className="visit-day-entries">{single.map((e,i)=><span className="visit-day-single" style={{top:34+free[i]*26}} key={calendarEntryKey(e)} title={entryTitle(e)}>
+            <div className="visit-day-entries">{single.map((e,i)=><span className="visit-day-single" style={{top:26+free[i]*18}} key={calendarEntryKey(e)} title={entryTitle(e)}>
              <span className="visit-day-entry"><i className={`visit-status-dot is-${e.status}`} aria-label={e.status==="requested"?"대기":e.status==="unavailable"?"불가":"확정"}/><span>{e.title}</span></span>
             </span>)}{more>0&&<span className="visit-day-more">+{more}건</span>}</div>
            </button>;
           })}
           {visible.map(segment=><button key={segment.span.key+":"+segment.dates[0]} type="button"
            className={`visit-week-bar is-${segment.span.entry.status}${segment.before?" continues-before":""}${segment.after?" continues-after":""}`}
-           style={{gridColumn:`${segment.column} / span ${segment.length}`,gridRow:1,marginTop:34+segment.lane*26}}
+           style={{gridColumn:`${segment.column} / span ${segment.length}`,gridRow:1,marginTop:26+segment.lane*18}}
            data-first-date={segment.dates[0]} data-last-date={segment.dates[segment.dates.length-1]}
            title={entryTitle(segment.span.entry)+" · "+segment.span.start+" ~ "+segment.span.end}
            aria-label={entryTitle(segment.span.entry)+" "+segment.dates[0]+" ~ "+segment.dates[segment.dates.length-1]}
