@@ -33,7 +33,7 @@ test("continuous bars retain overlapping and individual events on small screens"
  await bar.click({position:{x:(await bar.boundingBox())!.width*.3,y:11}});
  await expect(page.getByRole("button",{name:"2027-01-05 일정 5건",exact:true})).toHaveAttribute("aria-pressed","true");
  const details=page.getByRole("region",{name:"선택한 날짜의 일정",exact:true});await expect(details.locator(".visit-event-card")).toHaveCount(5);
- await page.getByRole("button",{name:"2027-01-06 일정 2건",exact:true}).click();
+ await page.getByRole("button",{name:"2027-01-06 일정 2건",exact:true}).locator(".visit-day-number").click();
  await page.getByRole("button",{name:"2027-01-05 일정 5건",exact:true}).locator(".visit-day-more").click();
  await expect(details.locator(".visit-event-card")).toHaveCount(5);
  await other.focus();await page.keyboard.press("Enter");await expect(page.getByRole("button",{name:"2027-01-05 일정 5건",exact:true})).toHaveAttribute("aria-pressed","true");
