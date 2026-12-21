@@ -105,7 +105,7 @@ export function BibleReadingPage({ today, initialDate, targetSharing, isAdmin=fa
   function chooseDate(nextDate: string) {
     if (mutation.current || nextDate === date) return;
     setOpenReadingDate(null);
-    setInlineComposeRequested(false);
+    inlineComposeRequested.current=false;
     setDate(nextDate);
     setReading(null);
     setRefreshing(false);
