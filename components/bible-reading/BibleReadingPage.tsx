@@ -31,6 +31,7 @@ export function BibleReadingPage({ today, initialDate, targetSharing, isAdmin=fa
   const initialDay = (initialDate && getBibleReadingDay(initialDate)) || BIBLE_READING_PLAN.find(day => day.date >= today) || BIBLE_READING_PLAN.at(-1);
   const [date, setDate] = useState(initialDay?.date ?? "");
   const [openReadingDate,setOpenReadingDate]=useState<string|null>(null);
+  const [inlineComposeRequested,setInlineComposeRequested]=useState(false);
   const [month, setMonth] = useState(initialDay ? monthIndex(initialDay.date) : monthIndex(today));
   const [loadedReading, setReading] = useState<BibleReadingState | null>(null);
   const [draftOverride, setDraftOverride] = useState<string | null>(null);
@@ -95,9 +96,16 @@ export function BibleReadingPage({ today, initialDate, targetSharing, isAdmin=fa
     const input=document.getElementById("bible-reading-share");
     if(input){composeFocused.current=true;input.scrollIntoView({block:"center"});input.focus({preventScroll:true});}
   },[compose,reading,tab]);
+  useEffect(()=>{
+    if(!inlineComposeRequested||saving||!reading)return;
+    const input=document.getElementById("bible-reading-share");
+    if(input){input.scrollIntoView({block:"center"});input.focus({preventScroll:true});setInlineComposeRequested(false);}
+  },[inlineComposeRequested,saving,reading]);
+
   function chooseDate(nextDate: string) {
     if (mutation.current || nextDate === date) return;
     setOpenReadingDate(null);
+    setInlineComposeRequested(false);
     setDate(nextDate);
     setReading(null);
     setRefreshing(false);
@@ -145,8 +153,7 @@ export function BibleReadingPage({ today, initialDate, targetSharing, isAdmin=fa
   async function completeInlinePassage(){
     if(await save({completed:true},"통독 완료를 기록했습니다.")){
       setOpenReadingDate(null);
-      const input=document.getElementById("bible-reading-share");
-      input?.scrollIntoView({block:"center"});input?.focus({preventScroll:true});
+      setInlineComposeRequested(true);
     }
   }
 
