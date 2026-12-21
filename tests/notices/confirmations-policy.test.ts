@@ -49,7 +49,7 @@ describe("leader notice confirmation audience", () => {
   });
   it("does not retain sam authority after someone moves to a different sam", () => {
     const directory = data(); directory.roster[0].samLabel = "2-2";
-    expect(confirmationAccess("user-leader", directory).visible).toBe(false);
+    expect(confirmationAccess("user-leader", directory).rosterId).toBeNull();
   });
   it("deduplicates people with several leadership responsibilities", () => {
     const directory = data(); directory.roster[0].isNoticeOfficer = true; directory.roster[0].isAdmin = true;
