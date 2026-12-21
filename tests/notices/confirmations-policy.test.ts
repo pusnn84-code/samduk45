@@ -35,7 +35,7 @@ describe("leader notice confirmation audience", () => {
   it("never grants a role by matching a display name", () => {
     const directory = data();
     directory.roster.find(person => person.id === "ordinary")!.sourceName = "김리더A";
-    expect(confirmationAccess("user-ordinary", directory).visible).toBe(false);
+    expect(confirmationAccess("user-ordinary", directory).rosterId).toBeNull();
     directory.sams[0].leaderRosterId = null;
     expect(confirmationAccess("user-leader", directory).rosterId).toBeNull();
   });
