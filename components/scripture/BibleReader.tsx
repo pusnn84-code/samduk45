@@ -16,8 +16,8 @@ export function BibleReader({ title, abbreviation, chapter, startVerse, verses, 
     chapters={[{ id: "scripture", title, abbreviation, chapter, verses }]} />;
 }
 
-export function BiblePassageReader({ title, chapters, startVerse = 1, showChapters = false, selectStartVerse = false, readingDate }: {
-  title: string; chapters: ReaderChapter[]; startVerse?: number; showChapters?: boolean; selectStartVerse?: boolean; readingDate?:string;
+export function BiblePassageReader({ title, chapters, startVerse = 1, showChapters = false, selectStartVerse = false, readingDate, hideTitle = false }: {
+  title: string; chapters: ReaderChapter[]; startVerse?: number; showChapters?: boolean; selectStartVerse?: boolean; readingDate?:string; hideTitle?:boolean;
 }) {
   const [fontSize, setFontSize] = useState(18);
   const [selected, setSelected] = useState<string[]>(()=>{if(!selectStartVerse)return [];const first=chapters[0];const target=first?.verses.find(([start,end,source])=>start<=startVerse&&startVerse<=end&&Boolean(scriptureVerseText(source)));return target?[`${first.id}-${target[0]}`]:[];});
@@ -85,7 +85,7 @@ export function BiblePassageReader({ title, chapters, startVerse = 1, showChapte
 
   return <article className="scripture-reader card">
     <header>
-      <h2>{title}</h2>
+      {!hideTitle&&<h2>{title}</h2>}
       <div className="scripture-reader-controls">
         <div role="group" aria-label="본문 글자 크기">
           <button type="button" aria-label="글자 작게" disabled={fontSize <= 16} onClick={() => setFontSize(size => size - 2)}>−</button>

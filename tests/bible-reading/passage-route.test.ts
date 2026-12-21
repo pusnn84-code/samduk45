@@ -1,0 +1,11 @@
+import {beforeEach,it,expect,vi} from "vitest";
+const mocks=vi.hoisted(()=>({session:vi.fn(),passage:vi.fn()}));
+vi.mock("../../src/features/auth/http-session",()=>({getCurrentSessionUser:mocks.session}));
+vi.mock("../../src/features/bible-reading/passage",()=>({getReadingPassage:mocks.passage}));
+import {GET} from "../../app/api/bible-reading/passage/route";
+const request=(date="2026-12-22")=>new Request("https://samduk45.vercel.app/api/bible-reading/passage?date="+encodeURIComponent(date));
+beforeEach(()=>{vi.clearAllMocks();mocks.session.mockResolvedValue({id:"member"});mocks.passage.mockResolvedValue({date:"2026-12-22",title:"시편 73편",chapters:[]});});
+it("requires a session before loading scripture",async()=>{mocks.session.mockResolvedValue(null);expect((await GET(request())).status).toBe(401);expect(mocks.passage).not.toHaveBeenCalled();});
+it("returns a private uncached passage for the selected date",async()=>{const response=await GET(request());expect(response.status).toBe(200);expect(response.headers.get("cache-control")).toBe("private, no-store");expect(mocks.passage).toHaveBeenCalledWith("2026-12-22");expect((await response.json()).title).toBe("시편 73편");});
+it("rejects invalid dates before reading files",async()=>{expect((await GET(request("../../data"))).status).toBe(400);expect(mocks.passage).not.toHaveBeenCalled();});
+it("does not return a different day's passage for an unscheduled date",async()=>{mocks.passage.mockResolvedValue(null);expect((await GET(request("2026-12-20"))).status).toBe(404);});

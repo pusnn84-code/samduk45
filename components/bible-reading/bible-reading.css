@@ -271,3 +271,14 @@
 .bible-reading .bible-reading-lines > li > p,
 .bible-reading .meditation-comments li > p,
 .bible-reading .meditation-comments textarea { line-height:1.5; }
+
+.reading-inline-passage{margin-top:16px;padding-top:12px;border-top:1px solid #e3e8e8;min-width:0;scroll-margin-top:90px}
+.bible-reading .reading-inline-passage .scripture-reader{border:0;border-radius:0;box-shadow:none}
+.bible-reading .reading-inline-passage .scripture-reader header{padding:0 0 10px}
+.bible-reading .reading-inline-passage .scripture-reader-controls{justify-content:flex-end}
+.bible-reading .reading-inline-passage .scripture-verse{min-height:0;box-shadow:none}
+.bible-reading .reading-inline-passage .scripture-verse-heading{margin:18px 0 10px}
+.bible-reading .reading-inline-passage .scripture-passage-heading{margin:20px 0 12px}
+.reading-inline-finish{display:flex;justify-content:center;padding:18px 0 4px}
+.reading-inline-finish button{min-width:140px}
+.bible-reading:has(.scripture-copy-bar){padding-bottom:calc(110px + env(safe-area-inset-bottom))}

@@ -1,4 +1,5 @@
 "use client";
+import {InlineReadingPassage} from "./InlineReadingPassage";
 import {MeditationIcon} from "./MeditationIcon";
 
 
@@ -29,6 +30,7 @@ export function BibleReadingPage({ today, initialDate, targetSharing, isAdmin=fa
   const {counts:menuCounts}=useMenuActivity();
   const initialDay = (initialDate && getBibleReadingDay(initialDate)) || BIBLE_READING_PLAN.find(day => day.date >= today) || BIBLE_READING_PLAN.at(-1);
   const [date, setDate] = useState(initialDay?.date ?? "");
+  const [openReadingDate,setOpenReadingDate]=useState<string|null>(null);
   const [month, setMonth] = useState(initialDay ? monthIndex(initialDay.date) : monthIndex(today));
   const [loadedReading, setReading] = useState<BibleReadingState | null>(null);
   const [draftOverride, setDraftOverride] = useState<string | null>(null);
@@ -95,6 +97,7 @@ export function BibleReadingPage({ today, initialDate, targetSharing, isAdmin=fa
   },[compose,reading,tab]);
   function chooseDate(nextDate: string) {
     if (mutation.current || nextDate === date) return;
+    setOpenReadingDate(null);
     setDate(nextDate);
     setReading(null);
     setRefreshing(false);
@@ -113,7 +116,7 @@ export function BibleReadingPage({ today, initialDate, targetSharing, isAdmin=fa
   }
 
   async function save(update: ReadingUpdate, message: string) {
-    if (mutation.current || refreshing || !reading || !date) return;
+    if (mutation.current || refreshing || !reading || !date) return false;
     mutation.current = true;
     loadController.current?.abort();
     setSaving(true);
@@ -129,11 +132,21 @@ export function BibleReadingPage({ today, initialDate, targetSharing, isAdmin=fa
       if("completed" in update){people.markCompleted(date,update.completed);setReload(current=>current+1);}
       if ("sharing" in update) { setDraftOverride(null); setAnonymousOverride(null); }
       setFeedback({ target, message });
+      return true;
     } catch {
       setFeedback({ target, message: "저장 결과를 확인하지 못했습니다. 다시 불러온 뒤 확인해 주세요.", error: true });
+      return false;
     } finally {
       mutation.current = false;
       setSaving(false);
+    }
+  }
+
+  async function completeInlinePassage(){
+    if(await save({completed:true},"통독 완료를 기록했습니다.")){
+      setOpenReadingDate(null);
+      const input=document.getElementById("bible-reading-share");
+      input?.scrollIntoView({block:"center"});input?.focus({preventScroll:true});
     }
   }
 
@@ -307,7 +320,7 @@ export function BibleReadingPage({ today, initialDate, targetSharing, isAdmin=fa
             <h3 id="bible-reading-passage-title">{date === today ? "오늘의 읽을 본문" : "읽을 본문"}</h3>
             <p className="bible-reading-reference">{plannedDay?.passage ?? "선택한 달에는 통독 일정이 없습니다."}</p>
             <div className="bible-reading-reading-actions">
-              {chapterLinks.length > 0 && <Link className="bible-reading-read-button" href={`/scripture/reading/${date}`}>읽기</Link>}
+              {chapterLinks.length > 0 && <button type="button" className="bible-reading-read-button" aria-expanded={openReadingDate===date} aria-controls="reading-inline-passage" disabled={updating} onClick={()=>setOpenReadingDate(current=>current===date?null:date)}>{openReadingDate===date?"접기":"읽기"}</button>}
             {reading && <>
               <button
                 className="bible-reading-primary"
@@ -321,6 +334,7 @@ export function BibleReadingPage({ today, initialDate, targetSharing, isAdmin=fa
               </button>
             </>}
             </div>
+            {openReadingDate===date&&<InlineReadingPassage key={date} date={date} busy={updating||!reading} onComplete={completeInlinePassage}/>}
             {reading && <>
               <p id="bible-reading-completion-hint" className="bible-reading-hint">완료를 체크하면 로그인한 공동체 구성원에게 이름이 보여요.</p>
             </>}
