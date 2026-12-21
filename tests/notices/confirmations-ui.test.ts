@@ -36,3 +36,8 @@ describe("notice manual acknowledgement panel", () => {
     expect(html).not.toContain("모든 대상 리더가 확인했습니다");
   });
 });
+
+it("ordinary viewers see confirmation names and statuses without a confirmation button",()=>{
+ const html=render({...initial,canConfirm:false});
+ expect(html).toContain("가상리더");expect(html).toContain('aria-label="미확인"');expect(html).not.toContain(">확인했습니다</button>");
+});

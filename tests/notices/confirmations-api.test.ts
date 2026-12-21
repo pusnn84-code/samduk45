@@ -19,12 +19,12 @@ describe("notice explicit confirmation routes", () => {
     const response = method === "GET" ? await GET(request(), context) : await POST(request(), context);
     expect(response.status).toBe(401); expect(mocks.get).not.toHaveBeenCalled(); expect(mocks.confirm).not.toHaveBeenCalled();
   });
-  it("does not expose names to ordinary members", async () => {
+  it("rejects a viewer without current access", async () => {
     mocks.get.mockResolvedValue(null);
     const response = await GET(request(), context);
     expect(response.status).toBe(403); expect(await response.json()).toEqual({ code: "FORBIDDEN" });
   });
-  it("allows an authorized member leader, without requiring the admin role", async () => {
+  it("allows authenticated members to view without requiring the admin role", async () => {
     const response = await GET(request(), context);
     expect(response.status).toBe(200); expect(response.headers.get("cache-control")).toBe("private, no-store");
     expect(mocks.get).toHaveBeenCalledWith(id, user);

@@ -31,7 +31,7 @@ export function confirmationAccess(userId: string, directory: ConfirmationDirect
   const user = directory.users.find(user => user.id === userId && user.isActive);
   const audience = confirmationAudience(directory);
   const own = user?.rosterId ? audience.find(person => person.id === user.rosterId) : undefined;
-  return { authenticated: Boolean(user), visible: Boolean(user && (user.role === "admin" || own)), rosterId: own?.id ?? null, audience };
+  return { authenticated: Boolean(user), visible: Boolean(user), rosterId: own?.id ?? null, audience };
 }
 
 export function confirmationState(userId: string, directory: ConfirmationDirectory, revision: string, records: ConfirmationRecord[]): NoticeConfirmationState | null {

@@ -22,8 +22,8 @@ describe("leader notice confirmation audience", () => {
   it("does not infer officers from a church rank or ordinary membership", () => {
     const directory = data();
     directory.roster.find(person => person.id === "ordinary")!.sourceName = "일반성도 장로";
-    expect(confirmationAccess("user-ordinary", directory).visible).toBe(false);
-    expect(confirmationAccess("user-officer", directory).visible).toBe(false);
+    expect(confirmationAccess("user-ordinary", directory).rosterId).toBeNull();
+    expect(confirmationAccess("user-officer", directory).rosterId).toBeNull();
   });
   it("explicit notice officer assignment permits confirmations without granting admin or pastoral roles", () => {
     const directory = data(); directory.roster.find(person => person.id === "officer")!.isNoticeOfficer = true;
@@ -37,7 +37,7 @@ describe("leader notice confirmation audience", () => {
     directory.roster.find(person => person.id === "ordinary")!.sourceName = "김리더A";
     expect(confirmationAccess("user-ordinary", directory).visible).toBe(false);
     directory.sams[0].leaderRosterId = null;
-    expect(confirmationAccess("user-leader", directory).visible).toBe(false);
+    expect(confirmationAccess("user-leader", directory).rosterId).toBeNull();
   });
   it("excludes disabled identities, disabled accounts and disabled leader registrations", () => {
     const directory = data(); directory.roster[0].isActive = false;
@@ -45,7 +45,7 @@ describe("leader notice confirmation audience", () => {
     directory.users.find(user => user.id === "user-admin")!.isActive = false;
     expect(confirmationAccess("user-admin", directory).visible).toBe(false);
     directory.heads[0].isActive = false;
-    expect(confirmationAccess("user-head", directory).visible).toBe(false);
+    expect(confirmationAccess("user-head", directory).rosterId).toBeNull();
   });
   it("does not retain sam authority after someone moves to a different sam", () => {
     const directory = data(); directory.roster[0].samLabel = "2-2";
@@ -92,7 +92,17 @@ describe("explicit confirmation and notice revisions", () => {
     const state = confirmationState("user-admin", directory, revision, [{ rosterId: "leader", revision, confirmedAt: at }]);
     expect([...state!.confirmed, ...state!.unconfirmed].some(person => person.id === "leader")).toBe(false);
   });
-  it("ordinary members cannot get even an empty confirmation board", () => expect(confirmationState("user-ordinary", data(), revision, [])).toBeNull());
+  it("ordinary members can view the board without gaining confirmation authority", () => {
+    const state=confirmationState("user-ordinary",data(),revision,[{rosterId:"leader",revision,confirmedAt:at}]);
+    expect(state).not.toBeNull();expect(state!.canConfirm).toBe(false);expect(state!.ownConfirmedAt).toBeNull();
+    expect(state!.confirmed.map(p=>p.id)).toEqual(["leader"]);
+    expect([...state!.confirmed,...state!.unconfirmed].some(p=>p.id==="ordinary")).toBe(false);
+  });
+  it("unknown and inactive accounts cannot view confirmation names",()=>{
+    expect(confirmationState("unknown",data(),revision,[])).toBeNull();
+    const directory=data();directory.users.find(u=>u.id==="user-ordinary")!.isActive=false;
+    expect(confirmationState("user-ordinary",directory,revision,[])).toBeNull();
+  });
 });
 
 
