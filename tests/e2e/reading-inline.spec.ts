@@ -2,7 +2,7 @@ import {test,expect} from "@playwright/test";
 import {login,expectNoOverflow} from "./helpers";
 test.use({serviceWorkers:"block"});
 const date="2026-12-22",endpoint="/api/bible-reading";
-test("read expands the selected day's scripture in place, keeps the draft and completes into meditation",async({page,browser},info)=>{
+test("read expands the selected day's scripture in place, keeps the passage and draft open after completion",async({page,browser},info)=>{
  test.skip(process.env.E2E_DATABASE_READY!=="1","Disposable CI only");test.setTimeout(90000);
  await login(page);await page.setViewportSize({width:390,height:844});
  const initial=await(await page.request.get(endpoint+"?date="+date)).json();
@@ -26,10 +26,11 @@ test("read expands the selected day's scripture in place, keeps the draft and co
   await expect(card.getByRole("alert")).toContainText("저장 결과를 확인하지 못했습니다.");await expect(panel).toBeVisible();await expect(draft).toHaveValue("읽기 전부터 적던 묵상");
   await page.unroute("**/api/bible-reading");
   await panel.getByRole("button",{name:"읽기 완료",exact:true}).click();
-  await expect(panel).toHaveCount(0);await expect(draft).toBeFocused();await expect(draft).toHaveValue("읽기 전부터 적던 묵상");
-  await expect(card.getByRole("button",{name:"✓ 읽기 완료",exact:true})).toBeVisible();
+  await expect(panel.getByRole("button",{name:"✓ 읽기 완료",exact:true})).toBeDisabled();
+  await expect(card.getByRole("button",{name:"접기",exact:true})).toHaveAttribute("aria-expanded","true");
+  await expect(panel.locator("#reading-19-73-verse-1")).toBeVisible();
+  await expect(draft).not.toBeFocused();await expect(draft).toHaveValue("읽기 전부터 적던 묵상");
   expect((await(await page.request.get(endpoint+"?date="+date)).json()).completed).toBe(true);
-  await read.click();await expect(panel.locator("#reading-19-73-verse-1")).toBeVisible();
   await page.screenshot({path:info.outputPath("inline-reading-mobile.png"),fullPage:false});
  }finally{await page.unrouteAll({behavior:"wait"});await page.request.put(endpoint,{data:{date,completed:initial.completed}});}
 });
