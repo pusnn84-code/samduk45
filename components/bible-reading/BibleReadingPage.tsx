@@ -31,7 +31,6 @@ export function BibleReadingPage({ today, initialDate, targetSharing, isAdmin=fa
   const initialDay = (initialDate && getBibleReadingDay(initialDate)) || BIBLE_READING_PLAN.find(day => day.date >= today) || BIBLE_READING_PLAN.at(-1);
   const [date, setDate] = useState(initialDay?.date ?? "");
   const [openReadingDate,setOpenReadingDate]=useState<string|null>(null);
-  const inlineComposeRequested=useRef(false);
   const [month, setMonth] = useState(initialDay ? monthIndex(initialDay.date) : monthIndex(today));
   const [loadedReading, setReading] = useState<BibleReadingState | null>(null);
   const [draftOverride, setDraftOverride] = useState<string | null>(null);
@@ -96,16 +95,9 @@ export function BibleReadingPage({ today, initialDate, targetSharing, isAdmin=fa
     const input=document.getElementById("bible-reading-share");
     if(input){composeFocused.current=true;input.scrollIntoView({block:"center"});input.focus({preventScroll:true});}
   },[compose,reading,tab]);
-  useEffect(()=>{
-    if(!inlineComposeRequested.current||saving||!reading)return;
-    const input=document.getElementById("bible-reading-share");
-    if(input){input.scrollIntoView({block:"center"});input.focus({preventScroll:true});inlineComposeRequested.current=false;}
-  },[saving,reading,openReadingDate]);
-
   function chooseDate(nextDate: string) {
     if (mutation.current || nextDate === date) return;
     setOpenReadingDate(null);
-    inlineComposeRequested.current=false;
     setDate(nextDate);
     setReading(null);
     setRefreshing(false);
@@ -147,13 +139,6 @@ export function BibleReadingPage({ today, initialDate, targetSharing, isAdmin=fa
     } finally {
       mutation.current = false;
       setSaving(false);
-    }
-  }
-
-  async function completeInlinePassage(){
-    if(await save({completed:true},"통독 완료를 기록했습니다.")){
-      setOpenReadingDate(null);
-      inlineComposeRequested.current=true;
     }
   }
 
@@ -341,7 +326,7 @@ export function BibleReadingPage({ today, initialDate, targetSharing, isAdmin=fa
               </button>
             </>}
             </div>
-            {openReadingDate===date&&<InlineReadingPassage key={date} date={date} busy={updating||!reading} onComplete={completeInlinePassage}/>}
+            {openReadingDate===date&&<InlineReadingPassage key={date} date={date} busy={updating||!reading} completed={reading?.completed ?? false} onComplete={() => void save({ completed: true }, "통독 완료를 기록했습니다.")}/>}
             {reading && <>
               <p id="bible-reading-completion-hint" className="bible-reading-hint">완료를 체크하면 로그인한 공동체 구성원에게 이름이 보여요.</p>
             </>}
