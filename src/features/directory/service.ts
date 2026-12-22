@@ -4,7 +4,7 @@ import { memberRoster } from "../../db/schema";
 import { DomainError } from "../../lib/http";
 import { getCurrentSessionUser } from "../auth/http-session";
 import { directory } from "../pastoral/access";
-import { automaticLeaders, automaticVillageLeaders, type Identity, type SamTarget, type VillageLeader } from "../pastoral/policy";
+import { automaticLeaders, type Identity, type SamTarget, type VillageLeader } from "../pastoral/policy";
 import { decryptRosterPhone } from "../roster/crypto";
 import { formatPhoneForDisplay } from "../roster/normalize";
 import { activityObservationTime } from "../menu-activity/service";
@@ -61,7 +61,6 @@ export async function resolveDirectoryPhone(person: Pick<DirectoryRosterRow, "ph
 export async function buildCommunityDirectory(roster: DirectoryRosterRow[], sams: SamTarget[], heads: VillageLeader[], decrypt = decryptRosterPhone): Promise<CommunityDirectoryData> {
   const today = seoulDate();
   const leaders = new Set(automaticLeaders(sams, roster).map(binding => binding.rosterId));
-  const villageHeads = new Set(automaticVillageLeaders(heads, roster).map(binding => binding.rosterId));
   const people = roster.filter(person => person.isActive && visibleDirectoryVillage(person.village) && !!(person.village?.trim() || person.samLabel?.trim()));
   const contacts = new Map<string, Awaited<ReturnType<typeof resolveDirectoryPhone>>>();
   // Contact visibility is independent of password setup; authenticated membership is checked above.
@@ -78,18 +77,13 @@ export async function buildCommunityDirectory(roster: DirectoryRosterRow[], sams
   }));
   for (const head of COMMUNITY_VILLAGE_LEADERS) if (!villageLeaders.some(registered => registered.village === head.village)) villageLeaders.push(head);
   return { sams: registeredSams, villageLeaders, members: people.map(person => {
-    // Imported display roles do not modify notice/pastoral/admin authorization.
-    const roles = [...new Set([
-      ...(villageHeads.has(person.id) || villageLeaders.some(head => head.village === (/^\d+$/.test(person.village?.trim() ?? "") ? person.village!.trim() + "마을" : person.village?.trim()) && head.name === person.sourceName.trim()) ? ["마을장"] : []),
-      ...(leaders.has(person.id) ? ["샘리더"] : []),
-      ...(person.isNoticeOfficer ? ["임원"] : []),
-      ...(person.directoryGroupRole?.trim() ? [person.directoryGroupRole.trim()] : []),
-    ])];
+    // Directory labels reflect Sam membership, independently of administrative permissions.
+    const roles = leaders.has(person.id) ? ["샘리더"] : ["샘원"];
     return {
       id: person.id, name: person.sourceName,
       village: person.village && /^\d+$/.test(person.village) ? person.village + "마을" : person.village,
       sam: person.samLabel && /^\d+-\d+$/.test(person.samLabel) ? person.samLabel + "샘" : person.samLabel || person.sam,
-      churchOffice: person.position, ...contacts.get(person.id)!, roles: roles.length ? roles : ["샘원"],
+      churchOffice: person.position, ...contacts.get(person.id)!, roles,
       age: ageOnDate(person.birthDate, today) ?? person.directoryAge, gender: person.directoryGender,
     };
   }).sort((a, b) => a.name.localeCompare(b.name, "ko") || a.id.localeCompare(b.id)) };

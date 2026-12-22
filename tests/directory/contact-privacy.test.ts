@@ -55,6 +55,24 @@ function person(overrides: Partial<DirectoryRosterRow> = {}): DirectoryRosterRow
 }
 
 describe("directory contact privacy", () => {
+  it("labels non-leaders as members regardless of imported labels or officer status", async () => {
+    const roster = [person({ directoryGroupRole: "은혜샘", isNoticeOfficer: true })];
+    const result = await buildCommunityDirectory(roster, [], [], decrypt);
+    expect(result.members[0].roles).toEqual(["샘원"]);
+    expect(roster[0].directoryGroupRole).toBe("은혜샘");
+    expect(roster[0].isNoticeOfficer).toBe(true);
+  });
+
+  it("shows only the leader label for an actual bound Sam leader", async () => {
+    const result = await buildCommunityDirectory([
+      person({ directoryGroupRole: "은혜샘", isNoticeOfficer: true }),
+    ], [{
+      id: "synthetic-sam", name: "1-1", village: "1", leaderName: "가상구성원",
+      isActive: true, leaderRosterId: "synthetic-person", leaderBindingLocked: true,
+    }], [], decrypt);
+    expect(result.members[0].roles).toEqual(["샘리더"]);
+  });
+
  it("removes private phone numbers before producing member DTOs",async()=>{const decoder=vi.fn(decrypt);const result=await buildCommunityDirectory([person({phonePrivate:true})],[],[],decoder);expect(result.members[0].phone).toBeNull();expect(result.members[0].contactStatus).toBe("private");expect(decoder).not.toHaveBeenCalled();expect(JSON.stringify(result)).not.toContain(ciphertext);});
   it("displays registered contacts even before their owner sets a new password", async () => {
     const decryptInitial = vi.fn(decrypt);
