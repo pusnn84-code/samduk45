@@ -29,6 +29,27 @@ function renderDirectory(members: DirectoryMember[], sams: DirectorySam[]) {
 }
 
 describe("registered directory groups", () => {
+  it.each(["안수집사", "권사", "집사"])("shows a Sam leader's current %s office", churchOffice => {
+    const html = renderDirectory([{ ...member, churchOffice, roles: ["샘리더"] }], [
+      { name: "5-6샘", village: "5마을", leaderName: member.name },
+    ]);
+    expect(html).toContain("<span>샘리더</span> <b>가상구성원 " + churchOffice + "</b>");
+  });
+
+  it("resolves an abbreviated registered name through the already bound leader in that Sam", () => {
+    const html = renderDirectory([{ ...member, name: "가상구성원B", churchOffice: "권사", roles: ["샘리더"] }], [
+      { name: "5-6샘", village: "5마을", leaderName: "가상구성원" },
+    ]);
+    expect(html).toContain("<span>샘리더</span> <b>가상구성원 권사</b>");
+  });
+
+  it("does not guess an office from a matching person outside the selected Sam", () => {
+    const html = renderDirectory([{ ...member, sam: "5-1샘", churchOffice: "권사", roles: ["샘리더"] }], [
+      { name: "5-6샘", village: "5마을", leaderName: member.name },
+    ]);
+    expect(html).toContain("<span>샘리더</span> <b>가상구성원</b>");
+  });
+
   it.each(["안수집사", "권사", "집사"])("shows the village leader's current %s office", churchOffice => {
     const html = renderToStaticMarkup(React.createElement(CommunityDirectory, {
       members: [{ ...member, churchOffice }],

@@ -56,10 +56,18 @@ export function CommunityDirectory({ members, sams = [], villageLeaders = [], is
             <div className="directory-sam-tree" id={villagePanelPrefix + index + "-sams"} hidden={village !== name} role="group" aria-labelledby={villagePanelPrefix + index + "-trigger"}>
               {samLabels.map(label => {
                 const registeredGroup = registeredGroups.find(group => group.name === label);
-                const leaderName = registeredGroup
-                  ? registeredGroup.leaderName
-                  : people.filter(member => member.sam === label && member.roles.includes("샘리더")).map(member => member.name).join(" · ");
                 const samMembers = people.filter(member => member.sam === label);
+                const boundLeaders = samMembers.filter(member => member.roles.includes("샘리더"));
+                const leaderNames = registeredGroup
+                  ? [registeredGroup.leaderName].filter(Boolean)
+                  : boundLeaders.map(member => member.name);
+                const leaderName = leaderNames.map(displayName => {
+                  const exact = samMembers.filter(member => member.name === displayName);
+                  const leader = exact.length === 1 ? exact[0]
+                    : exact.length === 0 && leaderNames.length === 1 && boundLeaders.length === 1 ? boundLeaders[0] : undefined;
+                  const office = leader?.churchOffice?.trim();
+                  return office ? displayName + " " + office : displayName;
+                }).join(" · ");
                 return <DirectorySamAccordion key={label} label={label} leaderName={leaderName || "리더 미등록"} count={samMembers.length}
                   open={village === name && sam === label}
                   onToggle={() => { setVillage(name); setSam(village === name && sam === label ? "" : label); setRole(""); setQuery(""); }}>
