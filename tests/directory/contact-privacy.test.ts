@@ -55,6 +55,24 @@ function person(overrides: Partial<DirectoryRosterRow> = {}): DirectoryRosterRow
 }
 
 describe("directory contact privacy", () => {
+  it("shows registered officer duties alongside Sam leadership without changing ordinary labels", async () => {
+    const roster = [
+      person({ id: "treasurer", sourceName: "가상총무", noticeOfficerTitle: "총무", isNoticeOfficer: true }),
+      person({ id: "accountant", sourceName: "가상회계", noticeOfficerTitle: "회계", isNoticeOfficer: true }),
+      person({ id: "secretary", sourceName: "가상서기", noticeOfficerTitle: "서기", isNoticeOfficer: true }),
+      person({ id: "ordinary", sourceName: "가상일반", noticeOfficerTitle: "총무", isNoticeOfficer: false }),
+    ];
+    const result = await buildCommunityDirectory(roster, [{
+      id: "synthetic-sam", name: "1-1", village: "1", leaderName: "가상총무",
+      isActive: true, leaderRosterId: "treasurer", leaderBindingLocked: true,
+    }], [], decrypt);
+    expect(result.members.find(m => m.id === "treasurer")?.roles).toEqual(["샘리더", "총무"]);
+    expect(result.members.find(m => m.id === "accountant")?.roles).toEqual(["회계"]);
+    expect(result.members.find(m => m.id === "secretary")?.roles).toEqual(["서기"]);
+    expect(result.members.find(m => m.id === "ordinary")?.roles).toEqual(["샘원"]);
+    expect(roster[0].isNoticeOfficer).toBe(true);
+  });
+
   it("labels non-leaders as members regardless of imported labels or officer status", async () => {
     const roster = [person({ directoryGroupRole: "은혜샘", isNoticeOfficer: true })];
     const result = await buildCommunityDirectory(roster, [], [], decrypt);

@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { getDb } from "../../db/client";
 import { memberRoster } from "../../db/schema";
 import { DomainError } from "../../lib/http";
@@ -35,6 +35,7 @@ export type DirectoryRosterRow = Identity & {
   phoneCiphertext: string | null;
   phonePrivate?: boolean;
   isNoticeOfficer: boolean;
+  noticeOfficerTitle?: string | null;
   directoryAge: number | null;
   directoryGender: string | null;
   directoryFamily?: string | null;
@@ -78,7 +79,12 @@ export async function buildCommunityDirectory(roster: DirectoryRosterRow[], sams
   for (const head of COMMUNITY_VILLAGE_LEADERS) if (!villageLeaders.some(registered => registered.village === head.village)) villageLeaders.push(head);
   return { sams: registeredSams, villageLeaders, members: people.map(person => {
     // Directory labels reflect Sam membership, independently of administrative permissions.
-    const roles = leaders.has(person.id) ? ["샘리더"] : ["샘원"];
+    const officerTitle = person.isNoticeOfficer ? person.noticeOfficerTitle?.trim() : "";
+    const roles = [
+      ...(leaders.has(person.id) ? ["샘리더"] : []),
+      ...(officerTitle ? [officerTitle] : []),
+    ];
+    if (!roles.length) roles.push("샘원");
     return {
       id: person.id, name: person.sourceName,
       village: person.village && /^\d+$/.test(person.village) ? person.village + "마을" : person.village,
@@ -98,6 +104,7 @@ export async function getCommunityDirectory(): Promise<CommunityDirectoryData> {
     db.select({ id: memberRoster.id, sourceName: memberRoster.sourceName, canonicalName: memberRoster.canonicalName,
       village: memberRoster.village, sam: memberRoster.sam, samLabel: memberRoster.samLabel, isActive: memberRoster.isActive,
       position: memberRoster.position, phoneCiphertext: memberRoster.phoneCiphertext, phonePrivate: memberRoster.phonePrivate, isNoticeOfficer: memberRoster.isNoticeOfficer,
+      noticeOfficerTitle: sql<string>`prayer_app.member_roster.notice_officer_title`,
       birthDate: memberRoster.birthDate,
       directoryAge: memberRoster.directoryAge, directoryGender: memberRoster.directoryGender,
       directoryGroupRole: memberRoster.directoryGroupRole,

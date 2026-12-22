@@ -41,13 +41,18 @@ export function CommunityDirectory({ members, sams = [], villageLeaders = [], is
             ...villageLeaders.filter(head => head.village === name).map(head => head.name),
             ...people.filter(member => member.roles.includes("마을장")).map(member => member.name),
           ])];
+          const headLabels = headNames.map(headName => {
+            const matches = people.filter(member => member.name === headName);
+            const office = matches.length === 1 ? matches[0].churchOffice?.trim() : "";
+            return office ? headName + " " + office : headName;
+          });
           const registeredGroups = sams.filter(group => (group.village || "마을 미등록") === name);
           const samLabels = [...new Set([
             ...people.map(member => member.sam).filter((label): label is string => !!label),
             ...registeredGroups.map(group => group.name),
           ])].sort((a, b) => a.localeCompare(b, "ko", { numeric: true }));
           return <article className="directory-village" data-village={index % 2 + 1} data-selected={village === name} key={name}>
-            <button type="button" id={villagePanelPrefix + index + "-trigger"} className="directory-village-heading" aria-expanded={village === name} aria-controls={villagePanelPrefix + index + "-sams"} onClick={() => { setVillage(village === name ? "" : name); setSam(""); setRole(""); setQuery(""); }}><span className="directory-village-identity"><small>마을</small><span className="directory-village-title"><strong>{name}</strong><span className="directory-village-leader"><span>마을장</span> {headNames.join(" · ") || "미등록"}</span></span></span><span className="directory-village-count">{people.length}<small>명</small><span className="directory-village-toggle" aria-hidden="true">{village === name ? "−" : "＋"}</span></span></button>
+            <button type="button" id={villagePanelPrefix + index + "-trigger"} className="directory-village-heading" aria-expanded={village === name} aria-controls={villagePanelPrefix + index + "-sams"} onClick={() => { setVillage(village === name ? "" : name); setSam(""); setRole(""); setQuery(""); }}><span className="directory-village-identity"><small>마을</small><span className="directory-village-title"><strong>{name}</strong><span className="directory-village-leader"><span>마을장</span> {headLabels.join(" · ") || "미등록"}</span></span></span><span className="directory-village-count">{people.length}<small>명</small><span className="directory-village-toggle" aria-hidden="true">{village === name ? "−" : "＋"}</span></span></button>
             <div className="directory-sam-tree" id={villagePanelPrefix + index + "-sams"} hidden={village !== name} role="group" aria-labelledby={villagePanelPrefix + index + "-trigger"}>
               {samLabels.map(label => {
                 const registeredGroup = registeredGroups.find(group => group.name === label);

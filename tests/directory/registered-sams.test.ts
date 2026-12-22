@@ -29,6 +29,25 @@ function renderDirectory(members: DirectoryMember[], sams: DirectorySam[]) {
 }
 
 describe("registered directory groups", () => {
+  it.each(["안수집사", "권사", "집사"])("shows the village leader's current %s office", churchOffice => {
+    const html = renderToStaticMarkup(React.createElement(CommunityDirectory, {
+      members: [{ ...member, churchOffice }],
+      sams: [],
+      villageLeaders: [{ village: "5마을", name: member.name }],
+    })).replace(/<!--.*?-->/g, "");
+    expect(html).toContain("<span>마을장</span> 가상구성원 " + churchOffice);
+  });
+
+  it("does not borrow another member's office for an unregistered village leader", () => {
+    const html = renderToStaticMarkup(React.createElement(CommunityDirectory, {
+      members: [{ ...member, churchOffice: "권사" }],
+      sams: [],
+      villageLeaders: [{ village: "5마을", name: "가상미등록마을장" }],
+    })).replace(/<!--.*?-->/g, "");
+    expect(html).toContain("<span>마을장</span> 가상미등록마을장");
+    expect(html).not.toContain("가상미등록마을장 권사");
+  });
+
   it("shows the registered leader despite no matching roster profile while retaining actual membership counts", () => {
     const html = renderDirectory([member], [{ name: "5-6샘", village: "5마을", leaderName: "가상미등록리더" }]);
     expect(html).toContain('<span>샘리더</span> <b>가상미등록리더</b>');
