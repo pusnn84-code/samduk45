@@ -49,7 +49,7 @@ export function YearWordCard({card,theme,index,expanded,busy,onToggle,onEdit,onD
  const verseButton=useRef<HTMLButtonElement>(null);
  const [activated,setActivated]=useState(own);
  const {result,failed,retry}=useCardImage(shown,theme,activated);
- const personal=useCardImage(shown,card.year===2027?theme:undefined,own);
+ const personal=useCardImage(shown,theme,own);
  return <div className="year-word-entry"><article className={"year-word-card"+(own?" year-word-own-card":"")}>
   <div className="year-word-card-top"><div className="year-word-person"><span>{wordRecipient(shown)}</span></div>
    <div>{onEdit&&<button type="button" className="year-word-icon" aria-label={`말씀 ${index+1} 수정`} disabled={busy} onClick={onEdit}><Icon name="edit"/></button>}

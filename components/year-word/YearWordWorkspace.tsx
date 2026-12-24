@@ -28,7 +28,7 @@ export function YearWordWorkspace(){
  {error&&<p role="alert">{error} <button type="button" onClick={()=>void load(data?.year)}>다시 불러오기</button></p>}
  {!data&&!error&&<p role="status">말씀을 불러오는 중…</p>}
  {data&&<><div className="year-word-year">{data.year}년</div>
- {common?(data.year===2027&&hasOwnCard?null:<article className="year-word-common"><small>{data.year} 목회표어</small><h3>{common.theme} {common.english&&<span lang="en">{common.english}</span>}</h3><p>{common.word}</p><small>{common.reference}</small></article>):<p>아직 이 연도의 공통 말씀이 등록되지 않았습니다.</p>}
+ {common?(hasOwnCard?null:<article className="year-word-common"><small>{data.year} 목회표어</small><h3>{common.theme} {common.english&&<span lang="en">{common.english}</span>}</h3><p>{common.word}</p><small>{common.reference}</small></article>):<p>아직 이 연도의 공통 말씀이 등록되지 않았습니다.</p>}
  {draft?<YearWordEditor key={draft.id} card={draft} themes={data.themes} busy={busy} onSave={save} onCancel={()=>{setDraft(null);setError("");}}/>:
  <>{!data.cards.length&&<p className="year-word-empty-message">올해 받은 말씀카드를 추가해 주세요.</p>}
  {data.cards.map((card,i)=><YearWordCard key={card.id+":"+card.version+":"+(common?.version??0)} card={card} theme={common} ownerName={data.selfName} own={wordRecipient(card)==="본인"||wordRecipient(card)===data.selfName} index={i} expanded={expanded===card.id} busy={busy} onToggle={()=>setExpanded(current=>current===card.id?null:card.id)} onEdit={()=>{setExpanded(null);setDraft(card);setError("");}} onDelete={()=>void remove(card)}/>)}
