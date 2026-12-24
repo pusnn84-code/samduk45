@@ -2,6 +2,7 @@ import type {Card,Theme} from "../../src/features/year-word/policy";
 import {wordRecipient} from "../../src/features/year-word/recipient";
 import {wordCardArt} from "./word-card-art";
 import {watercolorWordCard} from "./watercolor-word-card";
+import {wrapScriptureCard} from "./word-card-layout";
 const sans='system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
 const serif='"Word Card Batang", "Batang", serif';
 let fontReady:Promise<void>|undefined;
@@ -76,7 +77,7 @@ export async function wordCardImage(card:Card,theme?:Theme):Promise<File>{
  const references=lines(card.reference,27);
  let size=60,word:string[]=[],wordHeight=84,height=0;
  for(;;){
-  c.font=`${size}px ${serif}`;word=wrapCardWord(card.word,670,s=>c.measureText(s).width);wordHeight=Math.round(size*1.42);
+  c.font=`${size}px ${serif}`;word=wrapScriptureCard(card.word,670,s=>c.measureText(s).width,wrapCardWord);wordHeight=Math.round(size*1.42);
   height=Math.max(personalTop+850,baseline+90+word.length*wordHeight+references.length*40+140);
   if(height*1.35<=13500||size<=28)break;size-=2;
  }
