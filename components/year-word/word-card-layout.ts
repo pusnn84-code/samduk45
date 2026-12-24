@@ -12,7 +12,10 @@ function boundaryCost(left:string,right:string):number {
 /** Prefer complete clauses and balanced lines; preserve explicit paragraph boundaries. */
 export function wrapScriptureCard(text:string,width:number,measure:(text:string)=>number,fallback:Wrap):string[]{
  const result:string[]=[];
- for(const paragraph of text.replace(/\r\n?/g,"\n").split("\n")){
+ const normalized=text.replace(/\r\n?/g,"\n");
+ const proverb=!normalized.includes("\n")?normalized.trim().match(/^(너는\s+범사에)\s+(그를\s+인정하라[,.!?]?)\s+(그리하면\s+네\s+길을)\s+(지도하시리라[.!?]?)$/u):null;
+ const paragraphs=proverb?proverb.slice(1):normalized.split("\n");
+ for(const paragraph of paragraphs){
   if(!paragraph.trim()){result.push("");continue;}
   const tokens=paragraph.trim().split(/[^\S\n]+/u);
   if(tokens.some(token=>measure(token)>width)){result.push(...fallback(paragraph,width,measure));continue;}

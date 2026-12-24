@@ -14,7 +14,7 @@ export async function watercolorWordCard(card:Card,theme:Theme|undefined,wrap:Wr
  const canvas=document.createElement("canvas");canvas.width=1080;
  const c=canvas.getContext("2d");if(!c)throw Error("CANVAS_UNAVAILABLE");
  const lines=(text:string,size:number,width:number,family=serif,bold=false)=>{c.font=`${bold?"700 ":""}${size}px ${family}`;return wrap(text,width,s=>c.measureText(s).width);};
- const title=annual.theme.replace(/\s/g,"")==="우리가생명의물길되어"?["우리가","생명의 물길","되어"]:lines(annual.theme,36,560);
+ const title=annual.theme.replace(/\s/g,"")==="우리가생명의물길되어"?["우리가","생명의 물길 되어"]:lines(annual.theme,36,560);
  const common=lines(annual.word,18,540),commonRef=lines(annual.reference,18,600);
  const commonY=147+(title.length-1)*48+43;
  const commonRefY=commonY+(common.length-1)*27+35;
@@ -28,7 +28,7 @@ export async function watercolorWordCard(card:Card,theme:Theme|undefined,wrap:Wr
  for(;;){
   c.font=`700 ${size}px ${serif}`;word=wrapScriptureCard(card.word,680,s=>c.measureText(s).width,wrap);lineHeight=Math.round(size*1.42);
   height=Math.max(1200,captionBaseline+100+(word.length-1)*lineHeight+65+(references.length-1)*38+400);
-  if(height*1.35<=13500||size<=28)break;size-=2;
+  if((height<=1200||size<=48)&&(height*1.35<=13500||size<=28))break;size-=2;
  }
  canvas.height=Math.ceil(height*1.35);c.scale(1.35,1.35);c.textAlign="center";c.shadowBlur=0;c.shadowColor="transparent";
  // Extend the quiet paper for long passages while keeping waves below all text.
@@ -39,7 +39,7 @@ export async function watercolorWordCard(card:Card,theme:Theme|undefined,wrap:Wr
   c.font=`${bold?"700 ":"400 "}${fontSize}px ${family}`;c.fillStyle=color;c.fillText(text,x,y);
  };
  draw("2027 목회표어",400,100,21,"#286a90");
- title.forEach((s,i)=>draw(s,400,147+i*48,i===1&&title.length===3?40:36,"#2a7198"));
+ title.forEach((s,i)=>draw(s,400,147+i*48,i===1?40:36,"#2a7198"));
  common.forEach((s,i)=>draw(s,400,commonY+i*27,18,"#373b3e"));
  commonRef.forEach((s,i)=>draw(s,400,commonRefY+i*25,18,"#41474a"));
  c.strokeStyle="#58bed5";c.lineWidth=1;c.beginPath();c.moveTo(270,dividerY);c.lineTo(530,dividerY);c.stroke();
