@@ -1,6 +1,7 @@
 import type {Card,Theme} from "../../src/features/year-word/policy";
 import {wordRecipient} from "../../src/features/year-word/recipient";
 import {wordCardArt} from "./word-card-art";
+import {watercolorWordCard} from "./watercolor-word-card";
 const sans='system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
 const serif='"Word Card Batang", "Batang", serif';
 let fontReady:Promise<void>|undefined;
@@ -54,6 +55,7 @@ export function wrapCardWord(text:string,width:number,measure:(text:string)=>num
 }
 // Both variants use the same personal-card typography; export adds the annual theme once.
 export async function wordCardImage(card:Card,theme?:Theme):Promise<File>{
+ if(card.year===2027){await loadFont();return watercolorWordCard(card,theme,wrapCardWord);}
  const artPath=wordCardArt(card);
  const [art,logo]=await Promise.all([loadImage(artPath),loadImage("/year-word-art/samduk-church-proportional.svg"),loadFont()]);
  const canvas=document.createElement("canvas");canvas.width=1080;
